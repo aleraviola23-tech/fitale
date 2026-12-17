@@ -12,8 +12,8 @@ import { setNavDir } from '@/components/nav';
 import { RestRing } from '@/components/RestRing';
 import { Screen } from '@/components/Screen';
 import { Stepper } from '@/components/Stepper';
-import { EASE_CSS, F, GRAD, INK, LIME, white } from '@/components/theme';
-import { Grad, IconButton } from '@/components/ui';
+import { alpha, EASE_CSS, F, GRAD, INK, LIME, white } from '@/components/theme';
+import { DangerButton, Grad, IconButton } from '@/components/ui';
 import { fmtClock, fmtNum } from '@/lib/format';
 import {
   adjustRest,
@@ -95,6 +95,16 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const remaining = restRemaining(s, now);
   const resting = !!s.rest && remaining > 0;
   const [burst, setBurst] = useState(0);
+  const [editRest, setEditRest] = useState(false);
+  const setRestSec = (v: number) => {
+    const restSec = Math.max(15, Math.min(600, v));
+    update((d) => ({
+      ...d,
+      workouts: d.workouts.map((x) =>
+        x.id !== w.id ? x : { ...x, exercises: x.exercises.map((e) => (e.id === ex.id ? { ...e, restSec } : e)) },
+      ),
+    }));
+  };
   const { showSummary } = useUI();
 
   const set = (fn: (a: ActiveSession) => ActiveSession) => update((d) => (d.active ? { ...d, active: fn(d.active) } : d));
@@ -222,10 +232,13 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
               <Text style={styles.badge}>
                 {ex.sets} × {ex.reps}
               </Text>
-              <View style={[styles.badgeBox]}>
-                <Icon name="clock" size={12} color={white(0.7)} />
-                <Text style={styles.badgeTxt}>{ex.restSec}s</Text>
-              </View>
+              <PressScale onPress={() => setEditRest((v) => !v)} accessibilityLabel="Cambia tempo di recupero">
+                <View style={[styles.badgeBox, editRest && { backgroundColor: alpha(LIME, 0.18) }]}>
+                  <Icon name="clock" size={12} color={editRest ? LIME : white(0.7)} />
+                  <Text style={[styles.badgeTxt, editRest && { color: LIME }]}>{ex.restSec}s</Text>
+                  <Icon name="edit" size={11} color={editRest ? LIME : white(0.5)} />
+                </View>
+              </PressScale>
               <PressScale
                 outerStyle={{ marginLeft: 'auto' }}
                 onPress={() => {
@@ -241,6 +254,40 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
           </View>
         </Glass>
       </Swap>
+
+      {editRest && (
+        <FadeInUp>
+          <Glass radius={22} style={styles.restEdit}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={styles.kickerMuted}>Recupero tra le serie</Text>
+              <PressScale onPress={() => setEditRest(false)} accessibilityLabel="Chiudi">
+                <Icon name="x" size={14} color={white(0.5)} />
+              </PressScale>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <PressScale style={styles.restBtn} outerStyle={{ width: 56 }} onPress={() => setRestSec(ex.restSec - 15)}>
+                <Text style={styles.restBtnText}>−15</Text>
+              </PressScale>
+              <Text style={[styles.restClock, { flex: 1, textAlign: 'center', fontSize: 30 }]}>{fmtClock(ex.restSec)}</Text>
+              <PressScale style={styles.restBtn} outerStyle={{ width: 56 }} onPress={() => setRestSec(ex.restSec + 15)}>
+                <Text style={styles.restBtnText}>+15</Text>
+              </PressScale>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {[60, 90, 120, 150, 180].map((v) => (
+                <PressScale key={v} outerStyle={{ flex: 1 }} onPress={() => setRestSec(v)}>
+                  <View style={[styles.preset, ex.restSec === v && { backgroundColor: LIME }]}>
+                    <Text style={[styles.presetText, ex.restSec === v && { color: INK }]}>{v}s</Text>
+                  </View>
+                </PressScale>
+              ))}
+            </View>
+            <Text style={{ fontFamily: F.regular, fontSize: 11, color: white(0.4) }}>
+              Vale da ora in poi per {ex.name}, anche nei prossimi allenamenti.
+            </Text>
+          </Glass>
+        </FadeInUp>
+      )}
 
       {resting ? (
         <ViewIn dir="up">
@@ -377,6 +424,16 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
           </View>
         </PressScale>
       </View>
+
+      <DangerButton
+        label="Annulla allenamento"
+        confirmLabel="Tocca di nuovo: non verrà salvato"
+        onConfirm={() => {
+          update((d) => ({ ...d, active: null }));
+          setNavDir('l');
+          router.navigate('/');
+        }}
+      />
     </Screen>
   );
 }
@@ -401,6 +458,9 @@ const styles = StyleSheet.create({
   exCard: { padding: 12, flexDirection: 'row', gap: 12 },
   exName: { fontFamily: F.display, fontSize: 20, color: '#fff' },
   exEquip: { fontFamily: F.regular, fontSize: 11, color: white(0.45) },
+  restEdit: { padding: 16, gap: 14 },
+  preset: { height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  presetText: { fontFamily: F.numMedium, fontSize: 12, color: 'rgba(255,255,255,0.75)' },
   badge: {
     fontFamily: F.numMedium,
     fontSize: 11,

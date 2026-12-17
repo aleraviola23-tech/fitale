@@ -20,9 +20,13 @@ Notifications.setNotificationHandler({
 });
 
 /** Ask for permission once (called from the "Completa serie" tap). */
-export async function prepareAlerts() {
+export function prepareAlerts() {
   if (asked) return;
   asked = true;
+  void askPermission();
+}
+
+async function askPermission() {
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('rest', {

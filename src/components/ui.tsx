@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
@@ -106,4 +107,36 @@ export const styles = StyleSheet.create({
     boxShadow: '0 16px 36px -14px rgba(200,255,61,0.75)',
   },
   primaryText: { fontFamily: F.extrabold, fontSize: 15, color: INK, letterSpacing: 0.3 },
+});
+
+/** Red destructive button: the first tap arms it, the second confirms (disarms after 4s). */
+export function DangerButton({ label, confirmLabel, onConfirm }: { label: string; confirmLabel: string; onConfirm: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return (
+    <PressScale onPress={() => (armed ? onConfirm() : setArmed(true))} accessibilityLabel={armed ? confirmLabel : label}>
+      <View style={[dangerStyles.btn, armed && dangerStyles.armed]}>
+        <Icon name="trash" size={16} color="#FF7A7A" />
+        <Text style={dangerStyles.text}>{armed ? confirmLabel : label}</Text>
+      </View>
+    </PressScale>
+  );
+}
+
+const dangerStyles = StyleSheet.create({
+  btn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,90,90,0.10)',
+  },
+  armed: { backgroundColor: 'rgba(255,90,90,0.22)', boxShadow: '0 0 0 1px rgba(255,122,122,0.5)' },
+  text: { fontFamily: F.semibold, fontSize: 14, color: '#FF7A7A' },
 });
