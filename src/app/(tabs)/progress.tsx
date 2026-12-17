@@ -1,0 +1,228 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Chart } from '@/components/Chart';
+import { Glass } from '@/components/Glass';
+import { Glow } from '@/components/Glow';
+import { Icon } from '@/components/Icon';
+import type { IconName } from '@/components/Icon';
+import { Pop, PressScale, Rise, Swap } from '@/components/Motion';
+import { setNavDir } from '@/components/nav';
+import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
+import { F, INK, LIME, white } from '@/components/theme';
+import { Chip, Grad } from '@/components/ui';
+import { fmtNum, fmtShortDate } from '@/lib/format';
+import { exerciseHistory, prsThisMonth } from '@/lib/session';
+import { useStore } from '@/lib/store';
+
+type Metric = 'kg' | 'reps' | 'volume' | 'timeMin';
+const METRICS: { id: Metric; label: string; unit: string }[] = [
+  { id: 'kg', label: 'Carico', unit: 'kg' },
+  { id: 'reps', label: 'Ripetizioni', unit: 'rep' },
+  { id: 'volume', label: 'Volume', unit: 'kg' },
+  { id: 'timeMin', label: 'Tempo', unit: 'min' },
+];
+
+export default function Progress() {
+  const { data } = useStore();
+  const workouts = data.workouts.filter((w) => w.exercises.length);
+  const [group, setGroup] = useState(workouts[0]?.id);
+  const workout = workouts.find((w) => w.id === group) ?? workouts[0];
+  const [exId, setExId] = useState(workout?.exercises[0]?.id);
+  const ex = workout?.exercises.find((e) => e.id === exId) ?? workout?.exercises[0];
+  const [metric, setMetric] = useState<Metric>('kg');
+  const hist = useMemo(() => (ex ? exerciseHistory(data.history, ex.id).slice(-10) : []), [data.history, ex]);
+  const prs = prsThisMonth(data, Date.now());
+
+  if (!workout || !ex) {
+    return (
+      <Screen>
+        <Text style={styles.h1}>Progressi</Text>
+      </Screen>
+    );
+  }
+
+  const values = hist.map((p) => p[metric]);
+  const first = values[0] ?? 0;
+  const last = values[values.length - 1] ?? 0;
+  const delta = last - first;
+  const pct = first ? Math.round((delta / first) * 100) : 0;
+  const good = metric === 'timeMin' ? delta <= 0 : delta >= 0;
+  const unit = METRICS.find((m) => m.id === metric)!.unit;
+  const avg = (k: keyof (typeof hist)[number]) => (hist.length ? Math.round(hist.reduce((a, p) => a + p[k], 0) / hist.length) : 0);
+
+  const tiles: { l: string; v: string; u: string; i: IconName }[] = [
+    { l: 'Record carico', v: hist.length ? fmtNum(Math.max(...hist.map((p) => p.kg))) : '–', u: 'kg', i: 'trophy' },
+    { l: 'Max rep', v: hist.length ? String(Math.max(...hist.map((p) => p.reps))) : '–', u: 'rep', i: 'flame' },
+    { l: 'Volume medio', v: hist.length ? fmtNum(avg('volume')) : '–', u: 'kg', i: 'chart' },
+    { l: 'Tempo medio', v: hist.length ? String(avg('timeMin')) : '–', u: 'min', i: 'clock' },
+  ];
+
+  return (
+    <Screen gap={16}>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.sub}>Ultime 10 sessioni</Text>
+          <Text style={styles.h1}>Progressi</Text>
+        </View>
+        <Glass radius={16} style={styles.prBox}>
+          <Icon name="trophy" size={16} color={LIME} />
+          <Text style={styles.prText}>
+            <Text style={{ fontFamily: F.num, color: '#fff' }}>{prs}</Text> PR questo mese
+          </Text>
+        </Glass>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -20 }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+        {workouts.map((w) => (
+          <Chip
+            key={w.id}
+            active={w.id === workout.id}
+            onPress={() => {
+              setGroup(w.id);
+              setExId(w.exercises[0]?.id);
+            }}>
+            {w.name}
+          </Chip>
+        ))}
+      </ScrollView>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -20 }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+        {workout.exercises.map((e) =>
+          e.id === ex.id ? (
+            <Glass key={e.id} strong radius={16} style={styles.exTab}>
+              <Text style={[styles.exTabText, { color: '#fff' }]}>{e.name}</Text>
+            </Glass>
+          ) : (
+            <PressScale key={e.id} onPress={() => setExId(e.id)} style={styles.exTab}>
+              <Text style={styles.exTabText}>{e.name}</Text>
+            </PressScale>
+          ),
+        )}
+      </ScrollView>
+
+      <Swap key={ex.id}>
+        <Glass strong radius={30} style={{ padding: 16, gap: 12, overflow: 'hidden' }}>
+          <Glow size={300} color={workout.hue} opacity={0.32} style={{ top: -120, right: -100 }} />
+          <View style={styles.cardTop}>
+            <View>
+              <PressScale
+                onPress={() => {
+                  setNavDir('up');
+                  router.push({ pathname: '/exercise/[id]', params: { id: ex.id } });
+                }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={styles.exTitle}>{ex.name}</Text>
+                  <Icon name="chevron" size={16} color={white(0.4)} />
+                </View>
+              </PressScale>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+                <Pop key={`${ex.id}-${metric}-${last}`}>
+                  <Text style={styles.big}>{hist.length ? fmtNum(last) : '–'}</Text>
+                </Pop>
+                <Text style={styles.unit}>{unit}</Text>
+              </View>
+            </View>
+            {hist.length > 1 &&
+              (good ? (
+                <Grad style={styles.delta}>
+                  <Text style={[styles.deltaText, { color: INK }]}>
+                    {delta > 0 ? '+' : ''}
+                    {pct}%
+                  </Text>
+                </Grad>
+              ) : (
+                <View style={[styles.delta, { backgroundColor: 'rgba(255,90,90,0.25)' }]}>
+                  <Text style={[styles.deltaText, { color: '#fff' }]}>
+                    {delta > 0 ? '+' : ''}
+                    {pct}%
+                  </Text>
+                </View>
+              ))}
+          </View>
+          <Segmented options={METRICS} value={metric} onChange={setMetric} />
+          {hist.length ? (
+            <Chart key={metric} values={values} labels={hist.map((p) => fmtShortDate(p.date))} hue={workout.hue} />
+          ) : (
+            <View style={styles.empty}>
+              <Icon name="chart" size={28} color={white(0.3)} />
+              <Text style={styles.emptyText}>
+                Ancora nessuna sessione per questo esercizio. Completa un allenamento e il grafico si disegnerà qui.
+              </Text>
+            </View>
+          )}
+        </Glass>
+      </Swap>
+
+      <View style={styles.grid}>
+        {tiles.map((t, i) => (
+          <Rise key={`${ex.id}-${t.l}`} delay={i * 70} style={styles.tileWrap}>
+            <Glass style={{ padding: 14, gap: 8 }}>
+              <View style={styles.tileIcon}>
+                <Icon name={t.i} size={16} color={LIME} />
+              </View>
+              <Text style={styles.label}>{t.l}</Text>
+              <Text style={styles.tileValue}>
+                {t.v}
+                <Text style={styles.unitSmall}> {t.u}</Text>
+              </Text>
+            </Glass>
+          </Rise>
+        ))}
+      </View>
+
+      {hist.length > 0 && (
+        <Glass radius={28} style={{ padding: 16 }}>
+          <Text style={[styles.label, { fontSize: 12, marginBottom: 8, color: white(0.45) }]}>Storico</Text>
+          {[...hist]
+            .reverse()
+            .slice(0, 5)
+            .map((p, i) => (
+              <Rise key={`${ex.id}-${p.date}`} delay={i * 60} style={styles.histRow}>
+                <Text style={[styles.histText, { color: white(0.5), width: 64 }]}>{fmtShortDate(p.date)}</Text>
+                <Text style={[styles.histText, { color: '#fff' }]}>{fmtNum(p.kg)} kg</Text>
+                <Text style={[styles.histText, { color: white(0.7) }]}>{p.reps} rep</Text>
+                <Text style={[styles.histText, { color: white(0.45) }]}>{p.timeMin} min</Text>
+              </Rise>
+            ))}
+        </Glass>
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  sub: { fontFamily: F.regular, fontSize: 11, color: white(0.45) },
+  h1: { fontFamily: F.display, fontSize: 28, color: '#fff' },
+  prBox: { paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  prText: { fontFamily: F.regular, fontSize: 11, color: white(0.7) },
+  exTab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16 },
+  exTabText: { fontFamily: F.semibold, fontSize: 12, color: white(0.45) },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  exTitle: { fontFamily: F.display, fontSize: 19, color: '#fff' },
+  big: { fontFamily: F.num, fontSize: 40, lineHeight: 44, color: '#fff' },
+  unit: { fontFamily: F.semibold, fontSize: 12, color: white(0.45) },
+  unitSmall: { fontFamily: F.semibold, fontSize: 11, color: white(0.45) },
+  delta: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  deltaText: { fontFamily: F.num, fontSize: 12 },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28, paddingHorizontal: 16 },
+  emptyText: { fontFamily: F.regular, fontSize: 12, color: white(0.5), textAlign: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tileWrap: { width: '47%', flexGrow: 1 },
+  tileIcon: { width: 32, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: white(0.06) },
+  label: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: white(0.4) },
+  tileValue: { fontFamily: F.num, fontSize: 24, color: '#fff' },
+  histRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
+  histText: { fontFamily: F.numMedium, fontSize: 13 },
+});

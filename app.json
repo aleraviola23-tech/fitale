@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "FITALE",
+    "slug": "fitale",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "fitale",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#060709",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aleraviola.fitale"
+    },
+    "android": {
+      "package": "com.aleraviola.fitale",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0C0F",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "FITALE",
+      "shortName": "FITALE",
+      "backgroundColor": "#060709",
+      "themeColor": "#060709"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#060709",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 220
+        }
+      ],
+      "expo-font",
+      "expo-image"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
