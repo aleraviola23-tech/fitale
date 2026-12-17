@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -28,14 +28,14 @@ import {
   startSession,
   togglePause,
 } from '@/lib/session';
+import { prepareAlerts } from '@/lib/restAlert';
 import { useNow, useStore } from '@/lib/store';
 import { useUI } from '@/lib/ui-state';
 import type { ActiveSession, AppData } from '@/lib/types';
 
-const haptic = (kind: 'light' | 'success') => {
+const haptic = (_kind: 'light') => {
   if (Platform.OS === 'web') return;
-  if (kind === 'light') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 };
 
 export default function WorkoutTab() {
@@ -98,15 +98,6 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const { showSummary } = useUI();
 
   const set = (fn: (a: ActiveSession) => ActiveSession) => update((d) => (d.active ? { ...d, active: fn(d.active) } : d));
-
-  // rest finished → clear it and buzz
-  useEffect(() => {
-    if (s.rest && remaining <= 0 && !s.pausedAt) {
-      haptic('success');
-      set((a) => ({ ...a, rest: null }));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remaining, s.rest, s.pausedAt]);
 
   const finish = () => {
     const t = Date.now();
@@ -304,6 +295,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
             onPress={() => {
               setBurst((b) => b + 1);
               haptic('light');
+              prepareAlerts();
               set((a) => completeSet(a, w, data.history, Date.now()));
             }}>
             <Grad style={styles.cta}>

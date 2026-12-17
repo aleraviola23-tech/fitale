@@ -15,6 +15,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Background } from '@/components/Background';
+import { RestWatcher } from '@/components/RestWatcher';
 import { Splash } from '@/components/Splash';
 import { SummarySheet } from '@/components/SummarySheet';
 import { BG, LIME } from '@/components/theme';
@@ -63,6 +64,7 @@ function Shell() {
           <Stack.Screen name="edit/workout/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="edit/exercise/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>
+        <RestWatcher />
         {summary && <SummarySheet session={summary} onClose={() => setSummaryId(null)} />}
         {splash && <Splash onDone={hideSplash} />}
       </View>
