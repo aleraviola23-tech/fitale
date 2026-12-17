@@ -15,10 +15,25 @@ const tags = `
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FITALE" />
     <style>
-      /* no white strip under the app on iPhone (home-indicator area) */
+      /* iPhone home-screen app: draw the whole app (glows + glass tab bar) down to the
+         very bottom edge, under the home indicator, instead of leaving a strip */
       html, body { background: #060709; }
-      #root { position: fixed; inset: 0; height: auto; background: #060709; }
-    </style>`;
+      #root { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); background: #060709; }
+    </style>
+    <script>
+      (function () {
+        var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+        if (!standalone) return;
+        function fit() {
+          var land = window.matchMedia && matchMedia('(orientation: landscape)').matches;
+          var full = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+          document.documentElement.style.setProperty('--app-h', Math.max(full, window.innerHeight) + 'px');
+        }
+        fit();
+        addEventListener('resize', fit);
+        addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+      })();
+    </script>`;
 
 if (!html.includes('rel="manifest"')) html = html.replace('</head>', `${tags}\n  </head>`);
 // let content draw under the notch; the app pads itself with safe-area insets
