@@ -10,10 +10,12 @@ import { Glass } from './Glass';
 import { FadeInUp, ViewIn } from './Motion';
 import { setNavDir } from './nav';
 import { F, LIME, white } from './theme';
-import { PrimaryButton } from './ui';
+import { DangerButton, PrimaryButton } from './ui';
+import { useStore } from '@/lib/store';
 
 export function SummarySheet({ session, onClose }: { session: CompletedSession; onClose: () => void }) {
   const insets = useSafeAreaInsets();
+  const { update } = useStore();
   const t = sessionTotals(session.logs);
   const items = [
     { l: 'Tempo', v: fmtClock(session.durationSec) },
@@ -52,6 +54,14 @@ export function SummarySheet({ session, onClose }: { session: CompletedSession; 
               }}>
               Vedi i progressi
             </PrimaryButton>
+            <DangerButton
+              label="Elimina questo allenamento"
+              confirmLabel="Tocca di nuovo per eliminarlo"
+              onConfirm={() => {
+                update((d) => ({ ...d, history: d.history.filter((h) => h.id !== session.id) }));
+                onClose();
+              }}
+            />
           </Glass>
         </ViewIn>
       </View>

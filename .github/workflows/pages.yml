@@ -15,7 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Push server on Cloudflare (free). Runs only once the repo has the secrets
+  # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; otherwise the app ships without it.
+  push-server:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: deploy
+        working-directory: worker
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No Cloudflare secrets: skipping push server"; exit 0; fi
+          npx -y wrangler@4 deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "Push server: $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: push-server
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +55,7 @@ jobs:
         env:
           WEB_BASE_URL: /${{ github.event.repository.name }}
           EXPO_PUBLIC_EXERCISEDB_KEY: ${{ secrets.EXERCISEDB_KEY }}
+          EXPO_PUBLIC_PUSH_URL: ${{ needs.push-server.outputs.url }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

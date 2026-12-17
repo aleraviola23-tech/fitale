@@ -41,3 +41,8 @@ npm run build:web   # export web statico in dist/
 ```
 
 Struttura: `src/app` (schermate, Expo Router), `src/components` (UI e animazioni), `src/lib` (dati, salvataggio, logica della sessione).
+
+## Notifiche a fine recupero
+
+- **App (Expo Go / build):** notifica locale, arriva anche a telefono bloccato.
+- **Web app (link GitHub Pages):** beep e banner quando l'app è aperta. Per la notifica anche quando sei in un'altra app c'è un piccolo server gratuito su Cloudflare (`worker/`), che il workflow pubblica da solo se il repo ha i secret `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Su iPhone serve iOS 16.4+ e la web app aggiunta alla schermata Home.
