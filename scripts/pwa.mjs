@@ -12,17 +12,17 @@ const tags = `
     <meta name="theme-color" content="#060709" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="FITALE" />
     <style>
-      /* iPhone home-screen app: iOS starts the app one status bar short and paints the
-         rest with the html colour. A page at least as tall as the screen (in normal flow,
-         not position:fixed) makes iOS give it the full height, so the app's own
-         background and glass tab bar reach the bottom edge. */
+      /* Solid black status bar on purpose: with "black-translucent" iOS 26 lays the
+         home-screen app out one status bar short and leaves an unpaintable band at the
+         bottom (WebKit 301108 / 313800). iOS reads this style only when the icon is
+         added, so an existing install must be removed and added again once. */
       html, body { background: #060709; }
       @media (display-mode: standalone) {
-        html, body { height: 100vh; }
-        html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+        /* inert with the solid bar (top inset 0); helps installs that still have the old style */
+        html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
       }
     </style>`;
 
