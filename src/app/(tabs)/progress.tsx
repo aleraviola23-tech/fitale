@@ -12,18 +12,26 @@ import { setNavDir } from '@/components/nav';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { F, INK, LIME, white } from '@/components/theme';
-import { Chip, Grad } from '@/components/ui';
+import { Chip, Grad, IconButton } from '@/components/ui';
 import { fmtNum, fmtShortDate } from '@/lib/format';
-import { exerciseHistory, prsThisMonth } from '@/lib/session';
+import { exerciseHistory, muscleSets, prsThisMonth, startOfWeek } from '@/lib/session';
 import { useStore } from '@/lib/store';
 
-type Metric = 'kg' | 'reps' | 'volume' | 'timeMin';
+type Metric = 'kg' | 'e1rm' | 'reps' | 'volume' | 'timeMin';
 const METRICS: { id: Metric; label: string; unit: string }[] = [
   { id: 'kg', label: 'Carico', unit: 'kg' },
-  { id: 'reps', label: 'Ripetizioni', unit: 'rep' },
+  { id: 'e1rm', label: 'Massim.', unit: 'kg' },
+  { id: 'reps', label: 'Rep', unit: 'rep' },
   { id: 'volume', label: 'Volume', unit: 'kg' },
   { id: 'timeMin', label: 'Tempo', unit: 'min' },
 ];
+type Range = '10' | '90' | 'all';
+const RANGES: { id: Range; label: string; sub: string }[] = [
+  { id: '10', label: 'Ultime 10', sub: 'Ultime 10 sessioni' },
+  { id: '90', label: '3 mesi', sub: 'Ultimi 3 mesi' },
+  { id: 'all', label: 'Tutto', sub: 'Da sempre' },
+];
+const DAY = 86_400_000;
 
 export default function Progress() {
   const { data } = useStore();
@@ -33,8 +41,18 @@ export default function Progress() {
   const [exId, setExId] = useState(workout?.exercises[0]?.id);
   const ex = workout?.exercises.find((e) => e.id === exId) ?? workout?.exercises[0];
   const [metric, setMetric] = useState<Metric>('kg');
-  const hist = useMemo(() => (ex ? exerciseHistory(data.history, ex.id).slice(-10) : []), [data.history, ex]);
+  const [range, setRange] = useState<Range>('10');
+  const hist = useMemo(() => {
+    if (!ex) return [];
+    const all = exerciseHistory(data.history, ex.id);
+    if (range === '10') return all.slice(-10);
+    if (range === '90') return all.filter((p) => p.date >= Date.now() - 90 * DAY);
+    return all;
+  }, [data.history, ex, range]);
   const prs = prsThisMonth(data, Date.now());
+  const weekFrom = startOfWeek(Date.now()).getTime();
+  const muscles = useMemo(() => muscleSets(data, weekFrom, weekFrom + 7 * DAY), [data, weekFrom]);
+  const maxSets = Math.max(20, ...muscles.map((m) => m.sets));
 
   if (!workout || !ex) {
     return (
@@ -55,17 +73,20 @@ export default function Progress() {
 
   const tiles: { l: string; v: string; u: string; i: IconName }[] = [
     { l: 'Record carico', v: hist.length ? fmtNum(Math.max(...hist.map((p) => p.kg))) : '–', u: 'kg', i: 'trophy' },
-    { l: 'Max rep', v: hist.length ? String(Math.max(...hist.map((p) => p.reps))) : '–', u: 'rep', i: 'flame' },
+    { l: 'Massimale stimato', v: hist.length ? fmtNum(Math.max(...hist.map((p) => p.e1rm))) : '–', u: 'kg', i: 'flame' },
+    { l: 'Max rep', v: hist.length ? String(Math.max(...hist.map((p) => p.reps))) : '–', u: 'rep', i: 'up' },
     { l: 'Volume medio', v: hist.length ? fmtNum(avg('volume')) : '–', u: 'kg', i: 'chart' },
-    { l: 'Tempo medio', v: hist.length ? String(avg('timeMin')) : '–', u: 'min', i: 'clock' },
   ];
 
   return (
     <Screen gap={16}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.sub}>Ultime 10 sessioni</Text>
+          <Text style={styles.sub}>{RANGES.find((r) => r.id === range)!.sub}</Text>
           <Text style={styles.h1}>Progressi</Text>
+        </View>
+        <View style={{ marginLeft: 'auto', marginRight: 8 }}>
+          <IconButton icon="list" label="Storico allenamenti" onPress={() => router.push('/history')} />
         </View>
         <Glass radius={16} style={styles.prBox}>
           <Icon name="trophy" size={16} color={LIME} />
@@ -74,6 +95,32 @@ export default function Progress() {
           </Text>
         </Glass>
       </View>
+
+      <Glass radius={24} style={{ padding: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Text style={styles.cardTitle}>Serie per muscolo</Text>
+          <Text style={styles.sub}>questa settimana</Text>
+        </View>
+        {muscles.length ? (
+          muscles.map((m) => (
+            <View key={m.name} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={styles.mName}>{m.name}</Text>
+                <Text style={styles.mVal}>{fmtNum(m.sets)}</Text>
+              </View>
+              <View style={styles.mTrack}>
+                <View style={[styles.mZone, { left: `${(10 / maxSets) * 100}%`, width: `${(10 / maxSets) * 100}%` }]} />
+                <Grad style={{ height: '100%', width: `${Math.min(100, (m.sets / maxSets) * 100)}%`, borderRadius: 4 }} />
+              </View>
+            </View>
+          ))
+        ) : (
+          <Text style={styles.emptyText}>Nessuna serie ancora questa settimana.</Text>
+        )}
+        <Text style={styles.mHint}>
+          La fascia chiara indica 10-20 serie a settimana, la zona utile per crescere. I muscoli secondari contano mezza serie.
+        </Text>
+      </Glass>
 
       <ScrollView
         horizontal
@@ -151,6 +198,7 @@ export default function Progress() {
               ))}
           </View>
           <Segmented options={METRICS} value={metric} onChange={setMetric} />
+          <Segmented options={RANGES} value={range} onChange={setRange} />
           {hist.length ? (
             <Chart key={metric} values={values} labels={hist.map((p) => fmtShortDate(p.date))} hue={workout.hue} />
           ) : (
@@ -203,12 +251,12 @@ export default function Progress() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  sub: { fontFamily: F.regular, fontSize: 11, color: white(0.45) },
+  sub: { fontFamily: F.regular, fontSize: 12, color: white(0.6) },
   h1: { fontFamily: F.display, fontSize: 28, color: '#fff' },
   prBox: { paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  prText: { fontFamily: F.regular, fontSize: 11, color: white(0.7) },
+  prText: { fontFamily: F.regular, fontSize: 12, color: white(0.8) },
   exTab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16 },
-  exTabText: { fontFamily: F.semibold, fontSize: 12, color: white(0.45) },
+  exTabText: { fontFamily: F.semibold, fontSize: 12, color: white(0.6) },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   exTitle: { fontFamily: F.display, fontSize: 19, color: '#fff' },
   big: { fontFamily: F.num, fontSize: 40, lineHeight: 44, color: '#fff' },
@@ -221,8 +269,14 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tileWrap: { width: '47%', flexGrow: 1 },
   tileIcon: { width: 32, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: white(0.06) },
-  label: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: white(0.4) },
+  label: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: white(0.55) },
   tileValue: { fontFamily: F.num, fontSize: 24, color: '#fff' },
   histRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
   histText: { fontFamily: F.numMedium, fontSize: 13 },
+  cardTitle: { fontFamily: F.display, fontSize: 17, color: '#fff' },
+  mName: { fontFamily: F.semibold, fontSize: 13, color: white(0.85) },
+  mVal: { fontFamily: F.num, fontSize: 13, color: '#fff' },
+  mTrack: { height: 8, borderRadius: 4, backgroundColor: white(0.07), overflow: 'hidden' },
+  mZone: { position: 'absolute', top: 0, bottom: 0, backgroundColor: white(0.1) },
+  mHint: { fontFamily: F.regular, fontSize: 11, color: white(0.5), lineHeight: 16 },
 });

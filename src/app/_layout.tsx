@@ -61,6 +61,8 @@ function Shell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' }, animation: 'none' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="exercise/[id]" />
+          <Stack.Screen name="history/index" />
+          <Stack.Screen name="history/[id]" />
           <Stack.Screen name="edit/workout/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="edit/exercise/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>

@@ -132,26 +132,34 @@ export default function EditWorkout() {
         </View>
       </Section>
 
-      <Section title="Giorni in programma">
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {DAYS.map(({ l, d }) => {
-            const on = days.includes(d);
-            const other = !on && data.plan[d] && data.plan[d] !== id;
-            return (
-              <Pressable
-                key={d}
-                style={{ flex: 1 }}
-                onPress={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])}
-                accessibilityState={{ selected: on }}>
-                <View style={[styles.day, on ? { backgroundColor: draft.hue } : { backgroundColor: white(0.06) }]}>
-                  <Text style={[styles.dayText, { color: on ? INK : other ? white(0.25) : white(0.7) }]}>{l}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Text style={styles.hint}>Un giorno già usato da un&apos;altra scheda passa a questa.</Text>
-      </Section>
+      {data.schedule?.mode === 'cycle' ? (
+        <Section title="Programma">
+          <Text style={styles.hint}>
+            Stai usando il programma a ciclo: l&apos;ordine delle schede e i giorni di riposo si impostano in Profilo → Programma.
+          </Text>
+        </Section>
+      ) : (
+        <Section title="Giorni in programma">
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {DAYS.map(({ l, d }) => {
+              const on = days.includes(d);
+              const other = !on && data.plan[d] && data.plan[d] !== id;
+              return (
+                <Pressable
+                  key={d}
+                  style={{ flex: 1 }}
+                  onPress={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])}
+                  accessibilityState={{ selected: on }}>
+                  <View style={[styles.day, on ? { backgroundColor: draft.hue } : { backgroundColor: white(0.06) }]}>
+                    <Text style={[styles.dayText, { color: on ? INK : other ? white(0.25) : white(0.7) }]}>{l}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.hint}>Un giorno già usato da un&apos;altra scheda passa a questa.</Text>
+        </Section>
+      )}
 
       <Section
         title="Esercizi"

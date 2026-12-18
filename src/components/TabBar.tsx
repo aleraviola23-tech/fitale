@@ -17,6 +17,7 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Home', icon: 'home' },
   workout: { label: 'Allenamento', icon: 'dumbbell' },
   progress: { label: 'Progressi', icon: 'chart' },
+  profile: { label: 'Profilo', icon: 'user' },
 };
 
 /** Height of the floating bar (padding included). */

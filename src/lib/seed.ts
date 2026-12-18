@@ -249,5 +249,10 @@ export function seedData(): AppData {
     // Lun P+S, Mar Gambe, Mer Braccia, Gio P+S, Ven Gambe, Sab Braccia, Dom riposo
     plan: { 1: 'push-pull', 2: 'legs', 3: 'arms', 4: 'push-pull', 5: 'legs', 6: 'arms' },
     active: null,
+    // Petto + Schiena, riposo, Braccia, riposo… e Gambe una volta a settimana
+    schedule: { mode: 'cycle', cycle: ['push-pull', 'rest', 'arms', 'rest'], weekly: ['legs'] },
+    weeklyGoal: 4,
+    keepAwake: true,
+    bodyweight: [],
   };
 }
