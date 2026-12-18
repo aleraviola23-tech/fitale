@@ -10,6 +10,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="workout" />
       <Tabs.Screen name="progress" />
+      <Tabs.Screen name="profile" />
     </Tabs>
   );
 }

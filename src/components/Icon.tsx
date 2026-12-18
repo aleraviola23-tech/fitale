@@ -21,7 +21,11 @@ export type IconName =
   | 'edit'
   | 'trash'
   | 'up'
-  | 'down';
+  | 'down'
+  | 'user'
+  | 'list'
+  | 'download'
+  | 'upload';
 
 export function Icon({
   name,
@@ -128,6 +132,23 @@ export function Icon({
       break;
     case 'edit':
       body = <Path {...p} d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />;
+      break;
+    case 'user':
+      body = (
+        <>
+          <Circle {...p} cx={12} cy={8} r={4} />
+          <Path {...p} d="M4 21a8 8 0 0 1 16 0" />
+        </>
+      );
+      break;
+    case 'list':
+      body = <Path {...p} d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />;
+      break;
+    case 'download':
+      body = <Path {...p} d="M12 4v11M7 10l5 5 5-5M5 20h14" />;
+      break;
+    case 'upload':
+      body = <Path {...p} d="M12 15V4M7 9l5-5 5 5M5 20h14" />;
       break;
     case 'trash':
       body = <Path {...p} d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />;

@@ -15,6 +15,10 @@ import {
   selectExercise,
   startSession,
   togglePause,
+  parseRange,
+  planFor,
+  detectPR,
+  sessionPRs,
 } from './session.ts';
 import type { CompletedSession } from './types.ts';
 
@@ -82,4 +86,67 @@ test('selecting an exercise restores its last logged set', () => {
   s = selectExercise(s, legs, [], 2);
   assert.equal(s.kg, 12.5);
   assert.equal(s.reps, 14);
+});
+
+test('double progression: top of the range on every set adds one increment', () => {
+  const ex = legs.exercises[0]; // squat 4 × 6-8 (range from seed)
+  const r = parseRange(ex.reps)!;
+  const sets = Array.from({ length: ex.sets }, () => ({ kg: 100, reps: r.max }));
+  const h: CompletedSession = { id: '1', workoutId: 'legs', workoutName: 'Gambe', date: T0, durationSec: 60, logs: { [ex.id]: sets } };
+  const p = planFor([h], ex);
+  assert.equal(p.reason, 'up');
+  assert.equal(p.kg, 102.5);
+  assert.equal(p.sets[0].reps, r.min);
+  // a set at the limit blocks the increase
+  const hard = { ...h, logs: { [ex.id]: sets.map((x, i) => (i === 3 ? { ...x, feel: 'hard' as const } : x)) } };
+  assert.equal(planFor([hard], ex).reason, 'same');
+  // custom increment
+  assert.equal(planFor([h], { ...ex, kgStep: 5 }).kg, 105);
+});
+
+test('two sessions under the range suggest a ~10% back-off', () => {
+  const ex = legs.exercises[0];
+  const r = parseRange(ex.reps)!;
+  const low = Array.from({ length: ex.sets }, () => ({ kg: 100, reps: r.min - 2 }));
+  const mk = (id: string, date: number): CompletedSession => ({
+    id,
+    workoutId: 'legs',
+    workoutName: 'Gambe',
+    date,
+    durationSec: 60,
+    logs: { [ex.id]: low },
+  });
+  const p = planFor([mk('1', T0), mk('2', T0 + 1)], ex);
+  assert.equal(p.reason, 'down');
+  assert.equal(p.kg, 90);
+});
+
+test('records: heavier weight or better estimated max', () => {
+  const h: CompletedSession = {
+    id: '1',
+    workoutId: 'legs',
+    workoutName: 'Gambe',
+    date: T0,
+    durationSec: 60,
+    logs: { squat: [{ kg: 100, reps: 5 }] },
+  };
+  assert.equal(detectPR([], 'squat', [], { kg: 200, reps: 1 }, T0), null); // no history yet
+  assert.equal(detectPR([h], 'squat', [], { kg: 102.5, reps: 1 }, T0)?.kind, 'kg');
+  assert.equal(detectPR([h], 'squat', [], { kg: 100, reps: 6 }, T0)?.kind, 'e1rm');
+  assert.equal(detectPR([h], 'squat', [], { kg: 95, reps: 5 }, T0), null);
+  let s = startSession(legs, [h], T0);
+  s = { ...s, kg: 110, reps: 3 };
+  s = completeSet(s, legs, [h], T0);
+  assert.equal(s.pr?.kind, 'kg');
+  const done = finishSession(s, legs, T0 + 1000);
+  assert.equal(sessionPRs([h, done], { ...done, date: T0 + 1 }).length, 1);
+});
+
+test('extra sets stay on the same exercise', () => {
+  let s = startSession(legs, [], T0);
+  for (let i = 0; i < legs.exercises[0].sets; i++) s = completeSet(s, legs, [], T0 + i);
+  s = selectExercise(s, legs, [], 0);
+  s = completeSet(s, legs, [], T0 + 10);
+  assert.equal(s.exIndex, 0);
+  assert.equal(s.logs.squat.length, 5);
 });

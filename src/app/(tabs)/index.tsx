@@ -13,6 +13,7 @@ import { Screen } from '@/components/Screen';
 import { alpha, EASE_CSS, F, INK, LIME, MINT, SPRING, white } from '@/components/theme';
 import { Grad } from '@/components/ui';
 import { fmtLongDate, fmtNum } from '@/lib/format';
+import { nextCycleWorkout, planForDay, scheduleOf, weeklyDue } from '@/lib/schedule';
 import { estimateMinutes, previousFor, sameDay, sessionTotals, startOfWeek, startSession } from '@/lib/session';
 import { newId, useStore } from '@/lib/store';
 import { useUI } from '@/lib/ui-state';
@@ -27,6 +28,18 @@ export default function Home() {
 
   const now = Date.now();
   const monday = startOfWeek(now);
+  const schedule = scheduleOf(data);
+  const cycleMode = schedule.mode === 'cycle';
+  const dayPlan = (t: number): { plan?: string; overdue?: boolean } => {
+    if (!cycleMode) return { plan: data.plan[new Date(t).getDay()] };
+    const p = planForDay(data, t, now);
+    return p.kind === 'workout' ? { plan: p.workoutId, overdue: p.overdue } : {};
+  };
+  const weeklyLeft = cycleMode ? weeklyDue(schedule, data.history, now) : [];
+  const weeklyAll = cycleMode ? schedule.weekly.map((id) => data.workouts.find((w) => w.id === id)).filter((w): w is Workout => !!w) : [];
+  const next = nextCycleWorkout(data, now);
+  const nextWorkout = next ? data.workouts.find((w) => w.id === next.workoutId) : undefined;
+  const goal = data.weeklyGoal ?? 4;
   const days = useMemo(
     () =>
       Array.from({ length: 7 }).map((_, i) => {
@@ -40,11 +53,11 @@ export default function Home() {
           today: sameDay(d.getTime(), now),
           past: d.getTime() < new Date(now).setHours(0, 0, 0, 0),
           sessions,
-          plan: data.plan[d.getDay()],
+          ...dayPlan(d.getTime()),
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.history, data.plan, monday.getTime()],
+    [data.history, data.plan, data.schedule, monday.getTime()],
   );
   const todayIdx = days.findIndex((d) => d.today);
   const [sel, setSel] = useState(Math.max(0, todayIdx));
@@ -53,7 +66,7 @@ export default function Home() {
   const planned = data.workouts.find((w) => w.id === day.plan);
   const dayWorkout = doneWorkout ?? planned;
   const weekCount = days.reduce((a, d) => a + d.sessions.length, 0);
-  const todayWorkout = data.workouts.find((w) => w.id === data.plan[new Date(now).getDay()]);
+  const todayWorkout = data.workouts.find((w) => w.id === days[todayIdx]?.plan);
   const activeWorkout = data.active ? data.workouts.find((w) => w.id === data.active!.workoutId) : undefined;
 
   const start = (w: Workout) => {
@@ -81,7 +94,9 @@ export default function Home() {
         </View>
         <Glass radius={999} style={styles.pill}>
           <Icon name="flame" size={14} color={LIME} />
-          <Text style={styles.pillText}>{weekCount} / sett</Text>
+          <Text style={styles.pillText}>
+            {weekCount}/{goal} sett
+          </Text>
         </Glass>
       </View>
 
@@ -96,11 +111,19 @@ export default function Home() {
             {day.today && <Text style={{ color: LIME, fontFamily: F.bold }}> · oggi</Text>}
           </Text>
           <Text style={[styles.dayStatus, { color: dayWorkout?.hue ?? white(0.4) }]}>
-            {doneWorkout ? `✓ ${doneWorkout.name}` : planned ? `In programma: ${planned.name}` : 'Riposo'}
+            {doneWorkout
+              ? `✓ ${doneWorkout.name}`
+              : planned
+                ? day.overdue
+                  ? `Da recuperare: ${planned.name}`
+                  : `In programma: ${planned.name}`
+                : cycleMode && day.past
+                  ? ''
+                  : 'Riposo'}
           </Text>
         </View>
         {day.sessions.length ? (
-          <DayStats sessions={day.sessions} />
+          <DayStats sessions={day.sessions} onOpen={(id) => router.push({ pathname: '/history/[id]', params: { id } })} />
         ) : planned && !day.past ? (
           <PressScale onPress={() => start(planned)}>
             <Glass strong style={styles.startCard}>
@@ -121,11 +144,39 @@ export default function Home() {
         ) : (
           <Glass style={{ padding: 16 }}>
             <Text style={{ fontFamily: F.regular, fontSize: 13, color: white(0.55) }}>
-              {planned ? 'Allenamento saltato: nessuna sessione registrata.' : 'Giorno di recupero: i muscoli crescono adesso 😴'}
+              {planned
+                ? 'Allenamento saltato: nessuna sessione registrata.'
+                : cycleMode && day.past
+                  ? 'Nessun allenamento registrato.'
+                  : nextWorkout && day.today
+                    ? `Giorno di recupero 😴 Prossimo: ${nextWorkout.name} ${next!.inDays === 1 ? 'domani' : `tra ${next!.inDays} giorni`}.`
+                    : 'Giorno di recupero: i muscoli crescono adesso 😴'}
             </Text>
           </Glass>
         )}
       </Swap>
+
+      {weeklyAll.map((w) => {
+        const left = weeklyLeft.includes(w.id);
+        return (
+          <Rise key={w.id}>
+            <PressScale onPress={() => (left ? start(w) : undefined)} disabled={!left} scaleTo={0.98}>
+              <Glass style={styles.startCard}>
+                <View style={[styles.weeklyIcon, { backgroundColor: alpha(w.hue, left ? 0.16 : 0.08) }]}>
+                  <Icon name={left ? 'dumbbell' : 'check'} size={18} color={w.hue} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.startTitle}>{w.name} · una volta a settimana</Text>
+                  <Text style={styles.startSub}>
+                    {left ? 'Ancora da fare questa settimana · tocca per iniziare' : 'Fatto questa settimana ✓'}
+                  </Text>
+                </View>
+                {left && <Icon name="play" size={16} color={white(0.6)} />}
+              </Glass>
+            </PressScale>
+          </Rise>
+        );
+      })}
 
       {activeWorkout && (
         <Rise>
@@ -257,7 +308,7 @@ function WeekStrip({
   );
 }
 
-function DayStats({ sessions }: { sessions: CompletedSession[] }) {
+function DayStats({ sessions, onOpen }: { sessions: CompletedSession[]; onOpen: (id: string) => void }) {
   const totals = sessions.reduce(
     (a, s) => {
       const t = sessionTotals(s.logs);
@@ -271,19 +322,22 @@ function DayStats({ sessions }: { sessions: CompletedSession[] }) {
     { l: 'Serie', v: String(totals.sets), u: '' },
   ];
   return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {items.map((it, i) => (
-        <Rise key={it.l} delay={i * 70} style={{ flex: 1 }}>
-          <Glass style={{ padding: 14, gap: 4 }}>
-            <Text style={styles.statLabel}>{it.l}</Text>
-            <Text style={styles.statValue}>
-              {it.v}
-              <Text style={styles.statUnit}> {it.u}</Text>
-            </Text>
-          </Glass>
-        </Rise>
-      ))}
-    </View>
+    <PressScale scaleTo={0.98} onPress={() => onOpen(sessions[0].id)} accessibilityLabel="Apri allenamento">
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {items.map((it, i) => (
+          <Rise key={it.l} delay={i * 70} style={{ flex: 1 }}>
+            <Glass style={{ padding: 14, gap: 4 }}>
+              <Text style={styles.statLabel}>{it.l}</Text>
+              <Text style={styles.statValue}>
+                {it.v}
+                <Text style={styles.statUnit}> {it.u}</Text>
+              </Text>
+            </Glass>
+          </Rise>
+        ))}
+      </View>
+      <Text style={styles.openHint}>Tocca per vedere o correggere l&apos;allenamento</Text>
+    </PressScale>
   );
 }
 
@@ -360,28 +414,28 @@ function WorkoutCard({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  date: { fontFamily: F.medium, fontSize: 11, color: white(0.45) },
+  date: { fontFamily: F.medium, fontSize: 12, color: white(0.6) },
   hello: { fontFamily: F.display, fontSize: 20, color: '#fff' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
   pillText: { fontFamily: F.semibold, fontSize: 12, color: white(0.85) },
   dayInd: { position: 'absolute', top: 22, left: 0, width: 40, height: 40 },
   dayCell: { flex: 1, alignItems: 'center', gap: 6 },
-  dayLetter: { fontFamily: F.semibold, fontSize: 10 },
+  dayLetter: { fontFamily: F.semibold, fontSize: 11 },
   dayNum: { width: 40, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   dayNumText: { fontFamily: F.num, fontSize: 13 },
   dayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
-  dayLabel: { fontFamily: F.regular, fontSize: 12, color: white(0.5) },
-  dayStatus: { fontFamily: F.semibold, fontSize: 11 },
+  dayLabel: { fontFamily: F.regular, fontSize: 13, color: white(0.65) },
+  dayStatus: { fontFamily: F.semibold, fontSize: 12 },
   startCard: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   startIcon: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   startTitle: { fontFamily: F.semibold, fontSize: 14, color: '#fff' },
-  startSub: { fontFamily: F.regular, fontSize: 11, color: white(0.5) },
+  startSub: { fontFamily: F.regular, fontSize: 12, color: white(0.6) },
   statLabel: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.8, textTransform: 'uppercase', color: white(0.4) },
   statValue: { fontFamily: F.num, fontSize: 22, color: '#fff' },
   statUnit: { fontFamily: F.semibold, fontSize: 11, color: white(0.45) },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 4 },
   h2: { fontFamily: F.display, fontSize: 22, color: '#fff' },
-  small: { fontFamily: F.regular, fontSize: 11, color: white(0.4) },
+  small: { fontFamily: F.regular, fontSize: 12, color: white(0.55) },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
   tag: {
     alignSelf: 'flex-start',
@@ -410,5 +464,7 @@ const styles = StyleSheet.create({
   exChipName: { fontFamily: F.semibold, fontSize: 11, color: white(0.9) },
   newCard: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   newText: { fontFamily: F.semibold, fontSize: 14, color: white(0.7) },
+  weeklyIcon: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  openHint: { fontFamily: F.regular, fontSize: 11, color: white(0.45), textAlign: 'center', marginTop: 8 },
   exChipSub: { fontFamily: F.numMedium, fontSize: 10, color: white(0.45) },
 });

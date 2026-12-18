@@ -7,11 +7,13 @@ import { Field, NumberField, Section } from '@/components/Form';
 import { Icon } from '@/components/Icon';
 import { PressScale } from '@/components/Motion';
 import { Screen } from '@/components/Screen';
-import { F, white } from '@/components/theme';
+import { F, INK, LIME, white } from '@/components/theme';
 import { IconButton, PrimaryButton } from '@/components/ui';
 import { EXERCISEDB_KEY } from '@/lib/exercisedb';
 import { newId, useStore } from '@/lib/store';
 import type { Exercise } from '@/lib/types';
+
+const STEPS = [0.5, 1, 1.25, 2, 2.5, 5];
 
 const blank = (): Exercise => ({
   id: newId('ex'),
@@ -63,6 +65,7 @@ export default function EditExercise() {
       startReps: Array.from({ length: ex.sets }, (_, i) => ex.startReps[i] ?? reps),
       mediaQuery: ex.mediaQuery?.trim() || undefined,
       mediaUrl: ex.mediaUrl?.trim() || undefined,
+      note: ex.note?.trim() || undefined,
     };
     update((d) => ({
       ...d,
@@ -121,10 +124,44 @@ export default function EditExercise() {
           <Field label="Ripetizioni" value={ex.reps} placeholder="8-10" onChangeText={(reps) => setEx({ ...ex, reps })} />
         </View>
       </View>
+      <Text style={styles.hint}>
+        Usa un intervallo (es. 6-8): quando chiudi tutte le serie al massimo, l&apos;app ti propone di aumentare il carico.
+      </Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <NumberField label="Recupero" value={ex.restSec} step={15} min={15} suffix="s" onChange={(restSec) => setEx({ ...ex, restSec })} />
         <NumberField label="Carico iniziale" value={ex.startKg} step={2.5} suffix="kg" onChange={(startKg) => setEx({ ...ex, startKg })} />
       </View>
+
+      <View style={{ gap: 6 }}>
+        <Text style={styles.label}>Incremento del carico</Text>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {STEPS.map((v) => {
+            const on = (ex.kgStep ?? 2.5) === v;
+            return (
+              <PressScale
+                key={v}
+                outerStyle={{ flex: 1 }}
+                onPress={() => setEx({ ...ex, kgStep: v })}
+                accessibilityState={{ selected: on }}>
+                <View style={[styles.step, on && { backgroundColor: LIME }]}>
+                  <Text style={[styles.stepText, on && { color: INK }]}>{String(v).replace('.', ',')}</Text>
+                </View>
+              </PressScale>
+            );
+          })}
+        </View>
+        <Text style={[styles.hint, { marginTop: 0 }]}>
+          Di quanto cambia il carico con − e + (kg). Es. 2 per i manubri regolabili, 5 per il pacco pesi.
+        </Text>
+      </View>
+
+      <Field
+        label="Nota personale"
+        value={ex.note ?? ''}
+        placeholder="Es. sedile al buco 4, presa pollice fuori"
+        hint="Compare durante l'allenamento."
+        onChangeText={(note) => setEx({ ...ex, note })}
+      />
 
       <Field label="Tips per l'esecuzione" value={tips} multiline placeholder={'Un consiglio per riga'} onChangeText={setTips} />
 
@@ -171,6 +208,10 @@ export default function EditExercise() {
 }
 
 const styles = StyleSheet.create({
+  label: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: white(0.5), paddingHorizontal: 4 },
+  hint: { fontFamily: F.regular, fontSize: 12, color: white(0.5), paddingHorizontal: 4, marginTop: -8 },
+  step: { height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: white(0.07) },
+  stepText: { fontFamily: F.numMedium, fontSize: 13, color: white(0.8) },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: F.display, fontSize: 20, color: '#fff' },
   kicker: { fontFamily: F.semibold, fontSize: 12, color: white(0.5), marginTop: -8, textAlign: 'center' },

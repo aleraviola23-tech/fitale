@@ -15,6 +15,10 @@ export type Exercise = {
   mediaQuery?: string;
   /** Direct GIF/image URL that overrides the ExerciseDB lookup. */
   mediaUrl?: string;
+  /** Weight increment for the − / + buttons (default 2.5 kg). */
+  kgStep?: number;
+  /** Personal note shown during the workout (seat position, grip…). */
+  note?: string;
 };
 
 export type Workout = {
@@ -26,7 +30,10 @@ export type Workout = {
   exercises: Exercise[];
 };
 
-export type SetLog = { kg: number; reps: number };
+/** How the set felt: easy (3+ reps left), ok (1-2 left), hard (at or near failure). */
+export type Feel = 'easy' | 'ok' | 'hard';
+
+export type SetLog = { kg: number; reps: number; feel?: Feel };
 
 export type ActiveSession = {
   workoutId: string;
@@ -39,7 +46,11 @@ export type ActiveSession = {
   kg: number;
   reps: number;
   rest: { endsAt: number; total: number } | null;
+  /** Last record set during this session, shown as a celebration banner. */
+  pr?: PR | null;
 };
+
+export type PR = { exerciseId: string; kind: 'kg' | 'e1rm'; value: number; at: number };
 
 export type CompletedSession = {
   id: string;
@@ -48,10 +59,24 @@ export type CompletedSession = {
   date: number;
   durationSec: number;
   logs: Record<string, SetLog[]>;
+  note?: string;
 };
 
 /** weekday (0 = Sunday … 6 = Saturday) → workout id */
 export type WeekPlan = Record<number, string | undefined>;
+
+/** 'rest' or a workout id. */
+export type CycleStep = string;
+
+export type Schedule = {
+  /** cycle: repeat the steps in order regardless of weekday; week: fixed weekdays (plan). */
+  mode: 'cycle' | 'week';
+  cycle: CycleStep[];
+  /** Workouts done once a week outside the cycle (e.g. legs). */
+  weekly: string[];
+};
+
+export type BodyWeight = { date: number; kg: number };
 
 export type AppData = {
   version: 1;
@@ -60,4 +85,8 @@ export type AppData = {
   history: CompletedSession[];
   plan: WeekPlan;
   active: ActiveSession | null;
+  schedule?: Schedule;
+  weeklyGoal?: number;
+  keepAwake?: boolean;
+  bodyweight?: BodyWeight[];
 };
