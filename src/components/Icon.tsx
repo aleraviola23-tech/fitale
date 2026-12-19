@@ -58,7 +58,7 @@ export function Icon({
       body = <Path {...p} d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />;
       break;
     case 'play':
-      body = <Path {...solid} d="M7 4.5v15l12-7.5z" />;
+      body = <Path {...solid} d="M8 5.6v12.8a1.3 1.3 0 0 0 2 1.1l10-6.4a1.3 1.3 0 0 0 0-2.2L10 4.5a1.3 1.3 0 0 0-2 1.1z" />;
       break;
     case 'pause':
       body = (
