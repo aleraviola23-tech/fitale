@@ -20,6 +20,7 @@ import { SafeAreaFix } from '@/components/SafeAreaFix';
 import { Splash } from '@/components/Splash';
 import { SummarySheet } from '@/components/SummarySheet';
 import { BG, LIME } from '@/components/theme';
+import { useAutoUpdate } from '@/lib/autoUpdate';
 import { DataProvider, useStore } from '@/lib/store';
 import { UIContext } from '@/lib/ui-state';
 
@@ -31,7 +32,8 @@ const theme = {
 };
 
 function Shell() {
-  const { ready, data } = useStore();
+  const { ready, data, flush } = useStore();
+  useAutoUpdate(ready, flush);
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
