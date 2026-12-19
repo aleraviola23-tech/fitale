@@ -53,7 +53,11 @@ export type ActiveSession = {
   rest: { endsAt: number; total: number } | null;
   /** Last record set during this session, shown as a celebration banner. */
   pr?: PR | null;
+  /** Last time the load went up vs the previous session, shown as a big celebration. */
+  bump?: Bump | null;
 };
+
+export type Bump = { exerciseId: string; from: number; to: number; at: number };
 
 export type PR = { exerciseId: string; kind: 'kg' | 'e1rm'; value: number; at: number };
 

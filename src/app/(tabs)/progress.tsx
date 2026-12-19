@@ -16,6 +16,7 @@ import { Chip, Grad, IconButton } from '@/components/ui';
 import { fmtNum, fmtShortDate } from '@/lib/format';
 import { exerciseHistory, muscleSets, prsThisMonth, startOfWeek } from '@/lib/session';
 import { useStore } from '@/lib/store';
+import type { Exercise, Workout } from '@/lib/types';
 
 type Metric = 'kg' | 'e1rm' | 'reps' | 'volume' | 'timeMin';
 const METRICS: { id: Metric; label: string; unit: string }[] = [
@@ -33,13 +34,39 @@ const RANGES: { id: Range; label: string; sub: string }[] = [
 ];
 const DAY = 86_400_000;
 
+const BODY_PARTS: { id: string; label: string; re: RegExp }[] = [
+  { id: 'petto', label: 'Petto', re: /petto|pettoral/i },
+  { id: 'schiena', label: 'Schiena', re: /schiena|dorsal|trapez|lombar/i },
+  { id: 'tricipiti', label: 'Tricipiti', re: /tricip/i },
+  { id: 'bicipiti', label: 'Bicipiti', re: /bicip|avambracc/i },
+  { id: 'gambe', label: 'Gambe', re: /quadric|femoral|glute|polpacc|gamb/i },
+  { id: 'spalle', label: 'Spalle', re: /spall|deltoid/i },
+];
+
+type GroupItem = { ex: Exercise; workout: Workout };
+
+/** Petto, Schiena, Tricipiti, Bicipiti, Gambe… from each exercise's main muscle. */
+function groupByMuscle(workouts: Workout[]) {
+  const out = BODY_PARTS.map((b) => ({ id: b.id, label: b.label, items: [] as GroupItem[] }));
+  const other = { id: 'altro', label: 'Altro', items: [] as GroupItem[] };
+  for (const w of workouts)
+    for (const ex of w.exercises) {
+      const i = BODY_PARTS.findIndex((b) => b.re.test(ex.muscles[0] ?? ''));
+      (i >= 0 ? out[i] : other).items.push({ ex, workout: w });
+    }
+  return [...out, other].filter((g) => g.items.length);
+}
+
 export default function Progress() {
   const { data } = useStore();
-  const workouts = data.workouts.filter((w) => w.exercises.length);
-  const [group, setGroup] = useState(workouts[0]?.id);
-  const workout = workouts.find((w) => w.id === group) ?? workouts[0];
-  const [exId, setExId] = useState(workout?.exercises[0]?.id);
-  const ex = workout?.exercises.find((e) => e.id === exId) ?? workout?.exercises[0];
+  // exercises grouped by body part (primary muscle), not by workout
+  const groups = useMemo(() => groupByMuscle(data.workouts), [data.workouts]);
+  const [group, setGroup] = useState(groups[0]?.id);
+  const current = groups.find((g) => g.id === group) ?? groups[0];
+  const [exId, setExId] = useState(current?.items[0]?.ex.id);
+  const item = current?.items.find((x) => x.ex.id === exId) ?? current?.items[0];
+  const ex = item?.ex;
+  const workout = item?.workout;
   const [metric, setMetric] = useState<Metric>('kg');
   const [range, setRange] = useState<Range>('10');
   const hist = useMemo(() => {
@@ -54,7 +81,7 @@ export default function Progress() {
   const muscles = useMemo(() => muscleSets(data, weekFrom, weekFrom + 7 * DAY), [data, weekFrom]);
   const maxSets = Math.max(20, ...muscles.map((m) => m.sets));
 
-  if (!workout || !ex) {
+  if (!workout || !ex || !current) {
     return (
       <Screen>
         <Text style={styles.h1}>Progressi</Text>
@@ -127,15 +154,15 @@ export default function Progress() {
         showsHorizontalScrollIndicator={false}
         style={{ marginHorizontal: -20 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
-        {workouts.map((w) => (
+        {groups.map((g) => (
           <Chip
-            key={w.id}
-            active={w.id === workout.id}
+            key={g.id}
+            active={g.id === current.id}
             onPress={() => {
-              setGroup(w.id);
-              setExId(w.exercises[0]?.id);
+              setGroup(g.id);
+              setExId(g.items[0]?.ex.id);
             }}>
-            {w.name}
+            {g.label}
           </Chip>
         ))}
       </ScrollView>
@@ -145,7 +172,7 @@ export default function Progress() {
         showsHorizontalScrollIndicator={false}
         style={{ marginHorizontal: -20 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
-        {workout.exercises.map((e) =>
+        {current.items.map(({ ex: e }) =>
           e.id === ex.id ? (
             <Glass key={e.id} strong radius={16} style={styles.exTab}>
               <Text style={[styles.exTabText, { color: '#fff' }]}>{e.name}</Text>

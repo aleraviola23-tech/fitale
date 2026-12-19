@@ -1,5 +1,5 @@
 import { rigOf, snapKg, stepKg } from './plates.ts';
-import type { ActiveSession, AppData, CompletedSession, Exercise, PR, SetLog, Workout } from './types';
+import type { ActiveSession, AppData, Bump, CompletedSession, Exercise, PR, SetLog, Workout } from './types';
 
 /** Last logged sets for an exercise, newest session first. */
 export function lastSetsFor(history: CompletedSession[], exerciseId: string): SetLog[] | null {
@@ -121,6 +121,16 @@ export function detectPR(history: CompletedSession[], exerciseId: string, before
   return null;
 }
 
+/** First set today heavier than last time's heaviest: time to celebrate (once per exercise). */
+export function detectBump(history: CompletedSession[], exerciseId: string, before: SetLog[], set: SetLog, now: number): Bump | null {
+  const last = lastSetsFor(history, exerciseId);
+  if (!last) return null;
+  const prevTop = Math.max(...last.map((x) => x.kg));
+  const above = (kg: number) => kg > prevTop + 0.05;
+  if (prevTop <= 0 || !above(set.kg) || before.some((x) => above(x.kg))) return null;
+  return { exerciseId, from: prevTop, to: set.kg, at: now };
+}
+
 export function startSession(w: Workout, history: CompletedSession[], now: number): ActiveSession {
   const first = w.exercises[0];
   const s = first ? suggestion(history, first, 0) : { kg: 0, reps: 8 };
@@ -178,11 +188,13 @@ export function completeSet(s: ActiveSession, w: Workout, history: CompletedSess
   const done = [...before, set];
   const logs = { ...s.logs, [ex.id]: done };
   const pr = detectPR(history, ex.id, before, set, now);
+  const bump = detectBump(history, ex.id, before, set, now);
   const next: ActiveSession = {
     ...s,
     logs,
     rest: { endsAt: now + ex.restSec * 1000, total: ex.restSec },
     pr: pr ?? s.pr ?? null,
+    bump: bump ?? s.bump ?? null,
   };
   // move on only when the planned sets are just finished (extra sets stay here)
   if (done.length === ex.sets && s.exIndex < w.exercises.length - 1) {

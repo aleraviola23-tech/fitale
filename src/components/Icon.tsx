@@ -25,7 +25,8 @@ export type IconName =
   | 'user'
   | 'list'
   | 'download'
-  | 'upload';
+  | 'upload'
+  | 'grip';
 
 export function Icon({
   name,
@@ -149,6 +150,18 @@ export function Icon({
       break;
     case 'upload':
       body = <Path {...p} d="M12 15V4M7 9l5-5 5 5M5 20h14" />;
+      break;
+    case 'grip':
+      body = (
+        <>
+          {[6, 12, 18].map((y) => (
+            <Circle key={`a${y}`} cx={9} cy={y} r={1.6} {...solid} />
+          ))}
+          {[6, 12, 18].map((y) => (
+            <Circle key={`b${y}`} cx={15} cy={y} r={1.6} {...solid} />
+          ))}
+        </>
+      );
       break;
     case 'trash':
       body = <Path {...p} d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />;

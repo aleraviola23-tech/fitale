@@ -184,3 +184,22 @@ test('how the sets felt drives the next suggestion', () => {
   // nextTimeFor uses today's sets
   assert.equal(nextTimeFor([], ex, mk('easy').logs[ex.id])!.reason, 'up');
 });
+
+test('celebrates the first set heavier than last time, once', () => {
+  const ex = legs.exercises[0];
+  const h: CompletedSession = {
+    id: '1',
+    workoutId: 'legs',
+    workoutName: 'Gambe',
+    date: T0,
+    durationSec: 60,
+    logs: { [ex.id]: [{ kg: 99, reps: 8 }] },
+  };
+  let s = { ...startSession(legs, [h], T0 + 1), kg: 99 };
+  s = completeSet(s, legs, [h], T0 + 2);
+  assert.equal(s.bump ?? null, null); // same load: nothing
+  s = completeSet({ ...s, kg: 100.8 }, legs, [h], T0 + 3);
+  assert.deepEqual(s.bump, { exerciseId: ex.id, from: 99, to: 100.8, at: T0 + 3 });
+  const again = completeSet({ ...s, kg: 101.3 }, legs, [h], T0 + 4);
+  assert.equal(again.bump!.at, T0 + 3); // only the first one
+});

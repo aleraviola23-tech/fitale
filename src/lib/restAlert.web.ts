@@ -82,7 +82,7 @@ const post = (path: string, payload: object) =>
 export async function scheduleRestAlert(endsAt: number, body: string) {
   const sub = await currentSub();
   if (!sub || endsAt - Date.now() < 2000) return;
-  await post('/schedule', { sub: sub.toJSON(), at: endsAt, title: 'Recupero finito 💪', body }).catch(() => {});
+  await post('/schedule', { sub: sub.toJSON(), at: endsAt, title: 'Recupero finito ⏱', body }).catch(() => {});
 }
 
 export async function cancelRestAlert() {
@@ -113,4 +113,31 @@ export function playRestDone() {
   } catch {
     // ignore
   }
+}
+
+/** Short state of the rest notification, for the Profile screen. */
+export function alertStatus(): string {
+  if (!pushSupported()) {
+    const standalone = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches;
+    return standalone || !PUSH_URL
+      ? 'Non disponibile su questo dispositivo: suona e vibra solo ad app aperta.'
+      : "Per le notifiche apri FITALE dall'icona sulla schermata Home.";
+  }
+  if (Notification.permission === 'denied') return 'Bloccate: attivale in Impostazioni → Notifiche → FITALE.';
+  if (Notification.permission === 'granted') return 'Attive: ti avviso anche con il telefono bloccato.';
+  return 'Non ancora attive: tocca Prova e scegli Consenti.';
+}
+
+/** Asks for permission if needed (must run inside a tap) and sends a test in a few seconds. */
+export async function testRestAlert(): Promise<boolean> {
+  prepareAlerts();
+  const sub = await currentSub();
+  if (!sub) return false;
+  await post('/schedule', {
+    sub: sub.toJSON(),
+    at: Date.now() + 5000,
+    title: 'Recupero finito ⏱',
+    body: 'Prova: inizia la serie 1!',
+  }).catch(() => {});
+  return true;
 }
