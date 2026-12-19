@@ -36,7 +36,6 @@ import {
   updateSet,
 } from '@/lib/session';
 import { useScreenAwake } from '@/lib/keepAwake';
-import { rigOf } from '@/lib/plates';
 import { planForDay } from '@/lib/schedule';
 import { prepareAlerts } from '@/lib/restAlert';
 import { useNow, useStore } from '@/lib/store';
@@ -123,10 +122,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const cur: SetLog = editing ? draft : { kg: s.kg, reps: s.reps };
   const ref = editing ? prev[editIdx!] : prev[Math.min(done.length, prev.length - 1)];
   const diff = Math.round((cur.kg - (ref?.kg ?? ex.startKg)) * 10) / 10;
-  // on plate machines you think per pin, so the difference is per pin too
-  const perPin = rigOf(ex) !== 'none';
-  const shown = perPin ? Math.round(diff * 5) / 10 : diff;
-  const diffText = shown === 0 ? "come l'ultima volta" : `${shown > 0 ? '+' : ''}${fmtNum(shown)} kg${perPin ? ' per lato' : ''} vs ultima`;
+  const diffText = diff === 0 ? "come l'ultima volta" : `${diff > 0 ? '+' : ''}${fmtNum(diff)} kg vs ultima`;
 
   // close the set editor when the exercise changes
   useEffect(() => {
@@ -499,7 +495,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
               onChange={(reps) => (editing ? setDraft((x) => ({ ...x, reps })) : set((a) => ({ ...a, reps })))}
             />
           </View>
-          <PlatesRow ex={ex} kg={cur.kg} note={diffText} onRigChange={(plates) => patchExercise({ plates })} />
+          <PlatesRow ex={ex} kg={cur.kg} onRigChange={(plates) => patchExercise({ plates })} />
           {exDone && !editing ? (
             <PressScale onPress={complete}>
               <Glass radius={22} style={[styles.cta, { boxShadow: 'none' }]}>

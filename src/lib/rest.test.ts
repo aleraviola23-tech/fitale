@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyRestDefaults, defaultRestSec } from './rest.ts';
+import { applyRestDefaults, applyThreeSets, defaultRestSec } from './rest.ts';
 import { seedData } from './seed.ts';
 import type { AppData } from './types.ts';
 
@@ -32,4 +32,19 @@ test('applying the rule changes only rest times', () => {
   assert.equal(rest.squat, 180);
   assert.equal(rest.pushdown, 150);
   assert.equal(rest.scott, 150);
+});
+
+test('three sets rule changes only sets / startReps', () => {
+  const d = seedData();
+  const four = {
+    ...d,
+    workouts: d.workouts.map((w) => ({ ...w, exercises: w.exercises.map((e) => ({ ...e, sets: 4, startReps: [8, 8, 7, 6] })) })),
+  };
+  const out = applyThreeSets(four);
+  for (const e of out.workouts.flatMap((w) => w.exercises)) {
+    assert.equal(e.sets, 3);
+    assert.deepEqual(e.startReps, [8, 8, 7]);
+  }
+  assert.deepEqual(out.history, four.history);
+  assert.equal(out.workouts[0].exercises[0].restSec, four.workouts[0].exercises[0].restSec);
 });

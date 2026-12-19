@@ -10,13 +10,10 @@ import { PressScale } from './Motion';
 import { Stepper } from './Stepper';
 import { alpha, F, LIME, white } from './theme';
 
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
 /**
- * "Carico" stepper that knows the plates of the machine. On Powertec / rack
- * the big number is the weight on ONE pin (how you think while loading) and
- * − / + jump to the next combination you can actually build; the total is
- * shown underneath. Stored values stay the total, as before.
+ * "Carico" stepper that knows the plates of the machine: the big number is the
+ * total, and on Powertec / rack − / + jump to the next total you can actually
+ * build. What to put on each side is drawn in PlatesRow.
  */
 export function LoadStepper({
   ex,
@@ -26,23 +23,23 @@ export function LoadStepper({
 }: {
   ex: Exercise;
   kg: number;
-  /** Text under the number when the exercise has no plates. */
+  /** Text under the number (e.g. "+2,5 kg vs ultima"). */
   sub?: string;
   onChange: (kg: number) => void;
 }) {
   const rig = rigOf(ex);
   const step = stepOf(ex);
-  if (rig === 'none') return <Stepper label="Carico" value={kg} unit="kg" step={step} sub={sub} onChange={onChange} />;
   return (
     <Stepper
-      label="Per lato"
-      value={kg / 2}
+      label="Carico"
+      value={kg}
       unit="kg"
-      step={step / 2}
-      sub={`totale ${fmtNum(kg)} kg`}
-      stepFn={(v, dir) => stepKg(rig, v * 2, dir, step) / 2}
-      snap={(v) => snapKg(rig, v * 2) / 2}
-      onChange={(v) => onChange(r1(v * 2))}
+      step={step}
+      sub={sub}
+      // with plates, − / + jump to the next total you can actually build
+      stepFn={rig === 'none' ? undefined : (v, dir) => stepKg(rig, v, dir, step)}
+      snap={rig === 'none' ? undefined : (v) => snapKg(rig, v)}
+      onChange={onChange}
     />
   );
 }

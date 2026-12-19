@@ -96,4 +96,6 @@ export type AppData = {
   bodyweight?: BodyWeight[];
   /** 1 once rest times were set to the 3:00 / 2:30 rule (done once, at startup). */
   restRule?: 1;
+  /** 1 once every exercise was set to 3 sets (done once, at startup). */
+  setsRule?: 1;
 };

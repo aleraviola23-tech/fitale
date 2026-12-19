@@ -19,3 +19,18 @@ export function applyRestDefaults(d: AppData): AppData {
     })),
   };
 }
+
+/** Every exercise to 3 sets (the user always does 3). Only `sets` / `startReps` change. */
+export function applyThreeSets(d: AppData): AppData {
+  return {
+    ...d,
+    workouts: d.workouts.map((w) => ({
+      ...w,
+      exercises: w.exercises.map((e) => ({
+        ...e,
+        sets: 3,
+        startReps: Array.from({ length: 3 }, (_, i) => e.startReps[i] ?? e.startReps[e.startReps.length - 1] ?? 10),
+      })),
+    })),
+  };
+}
