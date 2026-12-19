@@ -24,6 +24,7 @@ import {
   elapsedSec,
   finishSession,
   insertSet,
+  nextTimeFor,
   planFor,
   previousFor,
   remainingSets,
@@ -186,13 +187,70 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const feelTarget = lastDone ? w.exercises.find((e) => e.id === lastDone.exId) : undefined;
   const feelSet = feelTarget ? s.logs[feelTarget.id]?.[lastDone!.index] : undefined;
 
+  // after the planned sets of an exercise: what to do next time, from reps + how it felt
+  const feelDone = feelTarget ? (s.logs[feelTarget.id] ?? []) : [];
+  const nextTime =
+    feelTarget && feelDone.length >= feelTarget.sets && feelDone.some((x) => x.feel)
+      ? nextTimeFor(data.history, feelTarget, feelDone)
+      : null;
+  const nextTopKg = feelDone.length ? Math.max(...feelDone.slice(0, feelTarget?.sets).map((x) => x.kg)) : 0;
+  const nextText = !nextTime
+    ? null
+    : nextTime.reason === 'up'
+      ? `Prossima volta: sali a ${fmtNum(nextTime.kg)} kg (+${fmtNum(Math.round((nextTime.kg - nextTopKg) * 10) / 10)})`
+      : nextTime.reason === 'down'
+        ? `Prossima volta: scendi a ${fmtNum(nextTime.kg)} kg`
+        : `Prossima volta: tieni ${fmtNum(nextTime.kg)} kg e prova a fare +1 rep`;
+
+  const feelBlock =
+    feelTarget && feelSet ? (
+      <View style={{ gap: 10 }}>
+        <Text style={styles.feelQ}>
+          Com&apos;è andata la serie {lastDone!.index + 1} di {feelTarget.name}?
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {FEELS.map((f) => {
+            const on = feelSet.feel === f.id;
+            return (
+              <PressScale
+                key={f.id}
+                outerStyle={{ flex: 1 }}
+                accessibilityState={{ selected: on }}
+                onPress={() => set((a) => updateSet(a, feelTarget.id, lastDone!.index, { feel: on ? undefined : f.id }))}>
+                <View style={[styles.feel, { borderColor: alpha(f.color, on ? 1 : 0.35) }, on && { backgroundColor: f.color }]}>
+                  <Text style={styles.feelEmoji}>{f.emoji}</Text>
+                  <Text style={[styles.feelText, on && { color: INK }]}>{f.label}</Text>
+                  <Text style={[styles.feelSub, on && { color: INK }]}>{f.sub}</Text>
+                </View>
+              </PressScale>
+            );
+          })}
+        </View>
+        {nextText ? (
+          <View style={[styles.nextRow, nextTime?.reason === 'up' && { borderColor: alpha(LIME, 0.5) }]}>
+            <Icon
+              name={nextTime?.reason === 'up' ? 'up' : nextTime?.reason === 'down' ? 'down' : 'flame'}
+              size={14}
+              color={nextTime?.reason === 'up' ? LIME : white(0.75)}
+            />
+            <Text style={styles.nextText}>{nextText}. Poi decidi tu.</Text>
+          </View>
+        ) : null}
+      </View>
+    ) : null;
+
+  const upBy = fmtNum(Math.round((plan.kg - Math.max(...prev.slice(0, ex.sets).map((x) => x.kg))) * 10) / 10);
   const planText =
     plan.reason === 'up'
-      ? `Oggi +${fmtNum(Math.round((plan.kg - Math.max(...prev.slice(0, ex.sets).map((x) => x.kg))) * 10) / 10)} kg: la volta scorsa hai chiuso tutte le serie in alto nel range`
+      ? plan.why === 'easy'
+        ? `Oggi +${upBy} kg: la volta scorsa le serie ti sono sembrate facili`
+        : `Oggi +${upBy} kg: la volta scorsa hai chiuso tutte le serie in alto nel range`
       : plan.reason === 'down'
         ? `Scarico a ${fmtNum(plan.kg)} kg: due volte sotto il range, riparti più leggero`
         : plan.reason === 'same'
-          ? `Obiettivo: stesso carico, almeno +1 rep rispetto all'ultima volta`
+          ? plan.why === 'hard'
+            ? `Stesso carico: la volta scorsa eri al limite, consolida prima di salire`
+            : `Obiettivo: stesso carico, almeno +1 rep rispetto all'ultima volta`
           : `Prima volta: parti dal carico iniziale e trova il tuo peso`;
 
   return (
@@ -446,29 +504,15 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
                   <Grad colors={GRAD} style={{ flex: 1, borderRadius: 3 }} />
                 </Animated.View>
               </View>
-              {feelTarget && feelSet && (
-                <View style={{ gap: 8 }}>
-                  <Text style={styles.feelQ}>
-                    Com&apos;è andata la serie {lastDone!.index + 1} di {feelTarget.name}?
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {FEELS.map((f) => {
-                      const on = feelSet.feel === f.id;
-                      return (
-                        <PressScale
-                          key={f.id}
-                          outerStyle={{ flex: 1 }}
-                          onPress={() => set((a) => updateSet(a, feelTarget.id, lastDone!.index, { feel: on ? undefined : f.id }))}>
-                          <View style={[styles.feel, on && { backgroundColor: f.color }]}>
-                            <Text style={[styles.feelText, on && { color: INK }]}>{f.label}</Text>
-                            <Text style={[styles.feelSub, on && { color: INK }]}>{f.sub}</Text>
-                          </View>
-                        </PressScale>
-                      );
-                    })}
-                  </View>
-                </View>
-              )}
+              {feelBlock}
+            </Glass>
+          </ViewIn>
+        )}
+
+        {!resting && feelTarget && feelSet && (!feelSet.feel || nextTime) && (
+          <ViewIn dir="up">
+            <Glass strong radius={26} style={styles.restCard}>
+              {feelBlock}
             </Glass>
           </ViewIn>
         )}
@@ -665,10 +709,10 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   );
 }
 
-const FEELS: { id: Feel; label: string; sub: string; color: string }[] = [
-  { id: 'easy', label: 'Facile', sub: '3+ rep in canna', color: '#5CFFB0' },
-  { id: 'ok', label: 'Giusta', sub: '1-2 in canna', color: '#C8FF3D' },
-  { id: 'hard', label: 'Al limite', sub: 'cedimento', color: '#FF9A7A' },
+const FEELS: { id: Feel; label: string; sub: string; color: string; emoji: string }[] = [
+  { id: 'easy', label: 'Facile', sub: '3+ rep in canna', color: '#5CFFB0', emoji: '😌' },
+  { id: 'ok', label: 'Giusta', sub: '1-2 in canna', color: '#C8FF3D', emoji: '💪' },
+  { id: 'hard', label: 'Al limite', sub: 'cedimento', color: '#FF9A7A', emoji: '🥵' },
 ];
 
 const styles = StyleSheet.create({
@@ -723,10 +767,22 @@ const styles = StyleSheet.create({
   prSub: { fontFamily: F.medium, fontSize: 12, color: INK },
   restTrack: { height: 6, borderRadius: 3, backgroundColor: white(0.08), overflow: 'hidden' },
   restMini: { height: 40, minWidth: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: white(0.07) },
-  feelQ: { fontFamily: F.medium, fontSize: 12, color: white(0.7) },
-  feel: { borderRadius: 14, paddingVertical: 8, alignItems: 'center', backgroundColor: white(0.06) },
-  feelText: { fontFamily: F.bold, fontSize: 13, color: '#fff' },
-  feelSub: { fontFamily: F.regular, fontSize: 10, color: white(0.55) },
+  feelQ: { fontFamily: F.semibold, fontSize: 15, color: '#fff' },
+  feel: { borderRadius: 16, paddingVertical: 12, gap: 2, alignItems: 'center', backgroundColor: white(0.06), borderWidth: 1 },
+  feelEmoji: { fontSize: 22 },
+  feelText: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
+  feelSub: { fontFamily: F.regular, fontSize: 11, color: white(0.6) },
+  nextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: white(0.1),
+    backgroundColor: white(0.04),
+  },
+  nextText: { flex: 1, fontFamily: F.semibold, fontSize: 13, color: '#fff' },
   linkText: { fontFamily: F.semibold, fontSize: 13, color: white(0.7), textAlign: 'center', paddingVertical: 4 },
   tableHint: { fontFamily: F.regular, fontSize: 11, color: white(0.45), textAlign: 'center', marginTop: 8 },
   confirmTitle: { fontFamily: F.display, fontSize: 18, color: '#fff' },

@@ -28,7 +28,9 @@ export const stepOf = (ex: Exercise) => (ex.kgStep && ex.kgStep > 0 ? ex.kgStep 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export type PlanReason = 'start' | 'up' | 'same' | 'down';
-export type Plan = { sets: SetLog[]; reason: PlanReason; kg: number };
+/** Why: top = all sets at the top of the range · easy = sets felt easy · hard = a set at the limit · under = under the range. */
+export type PlanWhy = 'top' | 'easy' | 'hard' | 'under';
+export type Plan = { sets: SetLog[]; reason: PlanReason; kg: number; why?: PlanWhy };
 
 function sessionsWith(history: CompletedSession[], exerciseId: string): SetLog[][] {
   return history.map((h) => h.logs[exerciseId]).filter((x): x is SetLog[] => !!x && x.length > 0);
@@ -51,13 +53,24 @@ export function planFor(history: CompletedSession[], ex: Exercise): Plan {
   const topKg = Math.max(...work.map((x) => x.kg));
   const step = stepOf(ex);
   const rig = rigOf(ex);
-  if (range && work.length >= ex.sets) {
-    const hitTop = work.every((x) => x.reps >= range.max && x.kg >= topKg);
-    const noHard = work.every((x) => x.feel !== 'hard');
-    if (hitTop && noHard) {
-      // next load you can actually build with the plates of this machine
-      const kg = stepKg(rig, topKg, 1, step);
-      return { sets: Array.from({ length: ex.sets }, () => ({ kg, reps: range.min })), reason: 'up', kg };
+  const noHard = work.every((x) => x.feel !== 'hard');
+  const upTo = () => {
+    // next load you can actually build with the plates of this machine
+    const kg = stepKg(rig, topKg, 1, step);
+    return Array.from({ length: ex.sets }, () => ({ kg, reps: range ? range.min : (work[0]?.reps ?? 8) }));
+  };
+  if (work.length >= ex.sets && noHard) {
+    const hitTop = !!range && work.every((x) => x.reps >= range.max && x.kg >= topKg);
+    if (hitTop) {
+      const sets = upTo();
+      return { sets, reason: 'up', kg: sets[0].kg, why: 'top' };
+    }
+    // how the sets felt counts too: most of them easy (and none under the range) → go up
+    const easy = work.filter((x) => x.feel === 'easy').length;
+    const inRange = !range || work.every((x) => x.reps >= range.min);
+    if (easy * 2 >= work.length && inRange && work.every((x) => x.kg >= topKg)) {
+      const sets = upTo();
+      return { sets, reason: 'up', kg: sets[0].kg, why: 'easy' };
     }
   }
   if (range && all.length >= 2) {
@@ -65,10 +78,17 @@ export function planFor(history: CompletedSession[], ex: Exercise): Plan {
     const prevTop = Math.max(...all[all.length - 2].map((x) => x.kg));
     if (under(last) && under(all[all.length - 2]) && prevTop >= topKg && topKg > 0) {
       const kg = rig === 'none' ? Math.max(0, round1(Math.round((topKg * 0.9) / step) * step)) : snapKg(rig, topKg * 0.9);
-      return { sets: Array.from({ length: ex.sets }, () => ({ kg, reps: range.max })), reason: 'down', kg };
+      return { sets: Array.from({ length: ex.sets }, () => ({ kg, reps: range.max })), reason: 'down', kg, why: 'under' };
     }
   }
-  return { sets: last, reason: 'same', kg: topKg };
+  return { sets: last, reason: 'same', kg: topKg, why: noHard ? undefined : 'hard' };
+}
+
+/** What the next workout would suggest if today's sets were saved as they are now. */
+export function nextTimeFor(history: CompletedSession[], ex: Exercise, today: SetLog[]): Plan | null {
+  if (!today.length) return null;
+  const now: CompletedSession = { id: 'now', workoutId: '', workoutName: '', date: Date.now(), durationSec: 0, logs: { [ex.id]: today } };
+  return planFor([...history, now], ex);
 }
 
 function suggestion(history: CompletedSession[], ex: Exercise, setIndex: number): SetLog {
