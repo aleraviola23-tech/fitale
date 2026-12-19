@@ -12,6 +12,8 @@ type Store = {
   ready: boolean;
   data: AppData;
   update: (fn: (d: AppData) => AppData) => void;
+  /** Writes the current data right away (before a reload). */
+  flush: () => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -54,7 +56,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [data]);
 
   const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
-  const value = useMemo(() => ({ ready, data, update }), [ready, data, update]);
+  const latest = useRef(data);
+  latest.current = data;
+  const flush = useCallback(async () => {
+    if (!loaded.current) return;
+    await AsyncStorage.setItem(KEY, JSON.stringify(latest.current)).catch(() => {});
+  }, []);
+  const value = useMemo(() => ({ ready, data, update, flush }), [ready, data, update, flush]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
