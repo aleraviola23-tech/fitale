@@ -18,13 +18,14 @@ import { Toast } from '@/components/Toast';
 import type { ToastData } from '@/components/Toast';
 import { alpha, EASE_CSS, F, GRAD, INK, LIME, white } from '@/components/theme';
 import { DangerButton, Grad, IconButton } from '@/components/ui';
-import { fmtClock, fmtNum, fmtRest } from '@/lib/format';
+import { fmtClock, fmtNum, fmtRest, fmtShortDate } from '@/lib/format';
 import {
   adjustRest,
   completeSet,
   elapsedSec,
   finishSession,
   insertSet,
+  lastSessionFor,
   nextTimeFor,
   planFor,
   previousFor,
@@ -103,6 +104,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const done = s.logs[ex.id] ?? [];
   const prev = previousFor(data.history, ex);
   const plan = planFor(data.history, ex);
+  const lastTime = lastSessionFor(data.history, ex.id);
   const totalSets = w.exercises.reduce((a, e) => a + e.sets, 0);
   const totals = sessionTotals(s.logs);
   const left = remainingSets(s, w);
@@ -406,6 +408,22 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
                 </View>
               </View>
             </View>
+            {lastTime ? (
+              <View style={styles.lastBox}>
+                <Text style={styles.lastTitle}>
+                  Lo scorso allenamento è andato così · <Text style={{ color: white(0.5) }}>{fmtLastDate(lastTime.date)}</Text>
+                </Text>
+                {lastTime.sets.map((x, i) => (
+                  <View key={i} style={styles.lastRow}>
+                    <Text style={styles.lastNum}>Serie {i + 1}</Text>
+                    <Text style={styles.lastVal}>
+                      {fmtNum(x.kg)} kg × {x.reps}
+                    </Text>
+                    <Text style={styles.lastFeel}>{FEELS.find((f) => f.id === x.feel)?.emoji ?? ''}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <View style={[styles.planRow, { borderColor: plan.reason === 'up' ? alpha(LIME, 0.35) : white(0.08) }]}>
               <Icon
                 name={plan.reason === 'up' ? 'up' : plan.reason === 'down' ? 'down' : 'flame'}
@@ -723,6 +741,14 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   );
 }
 
+/** "oggi", "ieri", "3 giorni fa · 16 dic". */
+function fmtLastDate(t: number) {
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days <= 0) return 'oggi';
+  if (days === 1) return 'ieri';
+  return `${days} giorni fa · ${fmtShortDate(t)}`;
+}
+
 const FEELS: { id: Feel; label: string; sub: string; color: string; emoji: string }[] = [
   { id: 'easy', label: 'Facile', sub: '3+ rep in canna', color: '#5CFFB0', emoji: '😌' },
   { id: 'ok', label: 'Giusta', sub: '1-2 in canna', color: '#C8FF3D', emoji: '💪' },
@@ -758,6 +784,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   planText: { flex: 1, fontFamily: F.medium, fontSize: 12, color: white(0.8) },
+  lastBox: { gap: 4, padding: 12, borderRadius: 16, backgroundColor: white(0.05), borderWidth: 1, borderColor: white(0.08) },
+  lastTitle: { fontFamily: F.semibold, fontSize: 12, color: '#fff', marginBottom: 2 },
+  lastRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lastNum: { width: 56, fontFamily: F.medium, fontSize: 12, color: white(0.55) },
+  lastVal: { flex: 1, fontFamily: F.numMedium, fontSize: 15, color: '#fff' },
+  lastFeel: { fontSize: 14, width: 20, textAlign: 'center' },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 4 },
   noteText: { flex: 1, fontFamily: F.regular, fontSize: 12, color: white(0.85) },
   noteInput: {

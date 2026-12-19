@@ -10,6 +10,13 @@ export function lastSetsFor(history: CompletedSession[], exerciseId: string): Se
   return null;
 }
 
+/** The last finished workout that included this exercise: when, and the sets done. */
+export function lastSessionFor(history: CompletedSession[], exerciseId: string): { date: number; sets: SetLog[] } | null {
+  let best: CompletedSession | null = null;
+  for (const h of history) if (h.logs[exerciseId]?.length && (!best || h.date > best.date)) best = h;
+  return best ? { date: best.date, sets: best.logs[exerciseId] } : null;
+}
+
 /** What the user did last time (or the starting suggestion). */
 export function previousFor(history: CompletedSession[], ex: Exercise): SetLog[] {
   const last = lastSetsFor(history, ex.id);
