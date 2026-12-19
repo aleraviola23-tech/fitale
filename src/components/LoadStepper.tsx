@@ -10,13 +10,10 @@ import { PressScale } from './Motion';
 import { Stepper } from './Stepper';
 import { alpha, F, LIME, white } from './theme';
 
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
 /**
- * "Carico" stepper that knows the plates of the machine. On Powertec / rack
- * the big number is the weight on ONE pin (how you think while loading) and
- * − / + jump to the next combination you can actually build; the total is
- * shown underneath. Stored values stay the total, as before.
+ * "Carico" stepper that knows the plates of the machine: the big number is the
+ * total, and on Powertec / rack − / + jump to the next total you can actually
+ * build. What to put on each side is drawn in PlatesRow.
  */
 export function LoadStepper({
   ex,
@@ -26,23 +23,23 @@ export function LoadStepper({
 }: {
   ex: Exercise;
   kg: number;
-  /** Text under the number when the exercise has no plates. */
+  /** Text under the number (e.g. "+2,5 kg vs ultima"). */
   sub?: string;
   onChange: (kg: number) => void;
 }) {
   const rig = rigOf(ex);
   const step = stepOf(ex);
-  if (rig === 'none') return <Stepper label="Carico" value={kg} unit="kg" step={step} sub={sub} onChange={onChange} />;
   return (
     <Stepper
-      label="Per spuntone"
-      value={kg / 2}
+      label="Carico"
+      value={kg}
       unit="kg"
-      step={step / 2}
-      sub={`totale ${fmtNum(kg)} kg`}
-      stepFn={(v, dir) => stepKg(rig, v * 2, dir, step) / 2}
-      snap={(v) => snapKg(rig, v * 2) / 2}
-      onChange={(v) => onChange(r1(v * 2))}
+      step={step}
+      sub={sub}
+      // with plates, − / + jump to the next total you can actually build
+      stepFn={rig === 'none' ? undefined : (v, dir) => stepKg(rig, v, dir, step)}
+      snap={rig === 'none' ? undefined : (v) => snapKg(rig, v)}
+      onChange={onChange}
     />
   );
 }
@@ -92,22 +89,44 @@ export function PlatesRow({
       ) : !load ? (
         <Text style={styles.hint}>Nessun disco caricato.</Text>
       ) : (
-        <View style={{ gap: 6 }}>
-          <Text style={styles.kicker}>Su ogni spuntone{!exact ? ` (il più vicino: ${fmtNum(load.kg / 2)} kg)` : ''}</Text>
+        <View style={{ gap: 8 }}>
+          <Text style={styles.kicker}>
+            Per lato {fmtNum(load.kg / 2)} kg{!exact ? ' (il più vicino)' : ''} · totale {fmtNum(load.kg)} kg
+          </Text>
+          {/* both sides, like the real bar: heaviest plates in the middle, lightest outside */}
           <View style={styles.bar}>
             <View style={styles.pin} />
-            {load.perSide.map((p, i) => (
-              <View key={i} style={{ alignItems: 'center', gap: 3 }}>
-                <View style={styles.discSlot}>
-                  <View style={[styles.disc, { height: 18 + (p / max) * 30, backgroundColor: alpha(plateColor(p), 0.9) }]} />
-                </View>
-                <Text style={styles.discText}>{fmtNumPlate(p)}</Text>
-              </View>
-            ))}
+            <View style={styles.side}>
+              {[...load.perSide].reverse().map((p, i) => (
+                <Disc key={i} p={p} max={max} label={load.perSide.length <= 4} />
+              ))}
+            </View>
+            <View style={styles.center} />
+            <View style={styles.side}>
+              {load.perSide.map((p, i) => (
+                <Disc key={i} p={p} max={max} label={load.perSide.length <= 6} />
+              ))}
+            </View>
           </View>
+          {load.perSide.length > 6 ? <Text style={styles.hint}>Per lato: {load.perSide.map(fmtNumPlate).join(' · ')}</Text> : null}
         </View>
       )}
     </Glass>
+  );
+}
+
+function Disc({ p, max, label }: { p: number; max: number; label: boolean }) {
+  return (
+    <View style={styles.discCol}>
+      <View style={styles.discSlot}>
+        <View style={[styles.disc, { height: 16 + (p / max) * 32, backgroundColor: alpha(plateColor(p), 0.9) }]} />
+      </View>
+      {label ? (
+        <Text style={styles.discText} numberOfLines={1}>
+          {fmtNumPlate(p)}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -131,9 +150,12 @@ const styles = StyleSheet.create({
   note: { fontFamily: F.medium, fontSize: 12, color: white(0.6) },
   kicker: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: white(0.55) },
   hint: { fontFamily: F.regular, fontSize: 12, color: white(0.55) },
-  bar: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, flexWrap: 'wrap', paddingLeft: 4 },
+  bar: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   pin: { position: 'absolute', left: 0, right: 0, top: 22, height: 4, borderRadius: 2, backgroundColor: white(0.15) },
+  side: { flexDirection: 'row', gap: 2 },
+  center: { width: 44, height: 12, marginTop: 18, marginHorizontal: 4, borderRadius: 3, backgroundColor: white(0.35) },
+  discCol: { alignItems: 'center', gap: 3, minWidth: 16 },
   discSlot: { height: 48, justifyContent: 'center' },
-  disc: { width: 16, borderRadius: 5 },
-  discText: { fontFamily: F.numMedium, fontSize: 11, color: white(0.85) },
+  disc: { width: 13, borderRadius: 4 },
+  discText: { fontFamily: F.numMedium, fontSize: 10, color: white(0.85) },
 });

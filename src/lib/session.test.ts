@@ -47,7 +47,7 @@ test('timer excludes paused time and rest is shifted by the pause', () => {
 test('completing all sets moves to the next exercise', () => {
   let s = startSession(legs, [], T0);
   for (let i = 0; i < legs.exercises[0].sets; i++) s = completeSet(s, legs, [], T0 + i);
-  assert.equal(s.logs.squat.length, 4);
+  assert.equal(s.logs.squat.length, 3);
   assert.equal(s.exIndex, 1);
   assert.equal(s.kg, 120); // deadlift start weight
 });
@@ -99,7 +99,7 @@ test('double progression: top of the range on every set adds one increment', () 
   assert.equal(p.kg, 101.3); // 100 counts as 100,8, then the next load
   assert.equal(p.sets[0].reps, r.min);
   // a set at the limit blocks the increase
-  const hard = { ...h, logs: { [ex.id]: sets.map((x, i) => (i === 3 ? { ...x, feel: 'hard' as const } : x)) } };
+  const hard = { ...h, logs: { [ex.id]: sets.map((x, i) => (i === 2 ? { ...x, feel: 'hard' as const } : x)) } };
   assert.equal(planFor([hard], ex).reason, 'same');
   // custom increment (machine without plates)
   assert.equal(planFor([h], { ...ex, plates: 'none', kgStep: 5 }).kg, 105);
@@ -151,5 +151,5 @@ test('extra sets stay on the same exercise', () => {
   s = selectExercise(s, legs, [], 0);
   s = completeSet(s, legs, [], T0 + 10);
   assert.equal(s.exIndex, 0);
-  assert.equal(s.logs.squat.length, 5);
+  assert.equal(s.logs.squat.length, 4);
 });

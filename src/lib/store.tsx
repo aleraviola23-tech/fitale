@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { applyRestDefaults } from './rest';
+import { applyRestDefaults, applyThreeSets } from './rest';
 import { seedData } from './seed';
 import type { AppData, Exercise, Workout } from './types';
 
@@ -30,13 +30,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
           const parsed = JSON.parse(raw) as AppData;
           if (parsed?.version === 1) {
             const merged = { ...seedData(), ...parsed };
-            // one-time: rest 3:00 chest/back/legs, 2:30 arms (only restSec changes)
-            if (parsed.restRule === 1) setData(merged);
-            else {
-              const next: AppData = { ...applyRestDefaults(merged), restRule: 1 };
-              setData(next);
-              AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
-            }
+            // one-time rules (each only touches its own field; history is never changed):
+            // rest 3:00 chest/back/legs, 2:30 arms · always 3 sets
+            let next: AppData = merged;
+            if (parsed.restRule !== 1) next = { ...applyRestDefaults(next), restRule: 1 };
+            if (parsed.setsRule !== 1) next = { ...applyThreeSets(next), setsRule: 1 };
+            setData(next);
+            if (next !== merged) AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
           }
         }
       })
