@@ -11,12 +11,13 @@ import { Icon } from '@/components/Icon';
 import { FadeInUp, Pop, PressScale, Swap, ViewIn } from '@/components/Motion';
 import { setNavDir } from '@/components/nav';
 import { Screen } from '@/components/Screen';
+import { LoadStepper, PlatesRow } from '@/components/LoadStepper';
 import { Stepper } from '@/components/Stepper';
 import { Toast } from '@/components/Toast';
 import type { ToastData } from '@/components/Toast';
 import { alpha, EASE_CSS, F, GRAD, INK, LIME, white } from '@/components/theme';
 import { DangerButton, Grad, IconButton } from '@/components/ui';
-import { fmtClock, fmtNum } from '@/lib/format';
+import { fmtClock, fmtNum, fmtRest } from '@/lib/format';
 import {
   adjustRest,
   completeSet,
@@ -31,11 +32,11 @@ import {
   selectExercise,
   sessionTotals,
   startSession,
-  stepOf,
   togglePause,
   updateSet,
 } from '@/lib/session';
 import { useScreenAwake } from '@/lib/keepAwake';
+import { rigOf } from '@/lib/plates';
 import { planForDay } from '@/lib/schedule';
 import { prepareAlerts } from '@/lib/restAlert';
 import { useNow, useStore } from '@/lib/store';
@@ -101,7 +102,6 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const done = s.logs[ex.id] ?? [];
   const prev = previousFor(data.history, ex);
   const plan = planFor(data.history, ex);
-  const step = stepOf(ex);
   const totalSets = w.exercises.reduce((a, e) => a + e.sets, 0);
   const totals = sessionTotals(s.logs);
   const left = remainingSets(s, w);
@@ -123,6 +123,11 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const cur: SetLog = editing ? draft : { kg: s.kg, reps: s.reps };
   const ref = editing ? prev[editIdx!] : prev[Math.min(done.length, prev.length - 1)];
   const diff = Math.round((cur.kg - (ref?.kg ?? ex.startKg)) * 10) / 10;
+  // on plate machines you think per pin, so the difference is per pin too
+  const perPin = rigOf(ex) !== 'none';
+  const shown = perPin ? Math.round(diff * 5) / 10 : diff;
+  const diffText =
+    shown === 0 ? "come l'ultima volta" : `${shown > 0 ? '+' : ''}${fmtNum(shown)} kg${perPin ? ' per spuntone' : ''} vs ultima`;
 
   // close the set editor when the exercise changes
   useEffect(() => {
@@ -188,7 +193,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
 
   const planText =
     plan.reason === 'up'
-      ? `Oggi +${fmtNum(step)} kg: la volta scorsa hai chiuso tutte le serie in alto nel range`
+      ? `Oggi +${fmtNum(Math.round((plan.kg - Math.max(...prev.slice(0, ex.sets).map((x) => x.kg))) * 10) / 10)} kg: la volta scorsa hai chiuso tutte le serie in alto nel range`
       : plan.reason === 'down'
         ? `Scarico a ${fmtNum(plan.kg)} kg: due volte sotto il range, riparti più leggero`
         : plan.reason === 'same'
@@ -316,7 +321,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
                   <PressScale onPress={() => setEditRest((v) => !v)} accessibilityLabel="Cambia tempo di recupero">
                     <View style={[styles.badgeBox, editRest && { backgroundColor: alpha(LIME, 0.18) }]}>
                       <Icon name="clock" size={12} color={editRest ? LIME : white(0.7)} />
-                      <Text style={[styles.badgeTxt, editRest && { color: LIME }]}>{ex.restSec}s</Text>
+                      <Text style={[styles.badgeTxt, editRest && { color: LIME }]}>{fmtRest(ex.restSec)}</Text>
                       <Icon name="edit" size={11} color={editRest ? LIME : white(0.5)} />
                     </View>
                   </PressScale>
@@ -384,16 +389,16 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
                 <PressScale style={styles.restBtn} outerStyle={{ width: 56 }} onPress={() => setRestSec(ex.restSec - 15)}>
                   <Text style={styles.restBtnText}>−15</Text>
                 </PressScale>
-                <Text style={[styles.restClock, { flex: 1, textAlign: 'center', fontSize: 30 }]}>{fmtClock(ex.restSec)}</Text>
+                <Text style={[styles.restClock, { flex: 1, textAlign: 'center', fontSize: 30 }]}>{fmtRest(ex.restSec)}</Text>
                 <PressScale style={styles.restBtn} outerStyle={{ width: 56 }} onPress={() => setRestSec(ex.restSec + 15)}>
                   <Text style={styles.restBtnText}>+15</Text>
                 </PressScale>
               </View>
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                {[60, 90, 120, 150, 180].map((v) => (
+                {[90, 120, 150, 180, 240].map((v) => (
                   <PressScale key={v} outerStyle={{ flex: 1 }} onPress={() => setRestSec(v)}>
                     <View style={[styles.preset, ex.restSec === v && { backgroundColor: LIME }]}>
-                      <Text style={[styles.presetText, ex.restSec === v && { color: INK }]}>{v}s</Text>
+                      <Text style={[styles.presetText, ex.restSec === v && { color: INK }]}>{fmtRest(v)}</Text>
                     </View>
                   </PressScale>
                 ))}
@@ -478,12 +483,10 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
             <Text style={[styles.kickerMuted, { color: LIME, textAlign: 'center' }]}>Stai correggendo la serie {editIdx! + 1}</Text>
           )}
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Stepper
-              label="Carico"
-              value={cur.kg}
-              unit="kg"
-              step={step}
-              sub={diff === 0 ? "come l'ultima volta" : `${diff > 0 ? '+' : ''}${fmtNum(diff)} kg vs ultima`}
+            <LoadStepper
+              ex={ex}
+              kg={cur.kg}
+              sub={diffText}
               onChange={(kg) => (editing ? setDraft((x) => ({ ...x, kg })) : set((a) => ({ ...a, kg })))}
             />
             <Stepper
@@ -497,6 +500,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
               onChange={(reps) => (editing ? setDraft((x) => ({ ...x, reps })) : set((a) => ({ ...a, reps })))}
             />
           </View>
+          <PlatesRow ex={ex} kg={cur.kg} note={diffText} onRigChange={(plates) => patchExercise({ plates })} />
           {exDone && !editing ? (
             <PressScale onPress={complete}>
               <Glass radius={22} style={[styles.cta, { boxShadow: 'none' }]}>

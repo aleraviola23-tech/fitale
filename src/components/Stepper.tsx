@@ -26,7 +26,7 @@ function RepeatButton({ onStep, label, icon, text }: { onStep: () => void; label
   useEffect(() => stop, []);
   const loop = (delay: number) => {
     step.current();
-    timer.current = setTimeout(() => loop(Math.max(60, delay * 0.8)), delay);
+    timer.current = setTimeout(() => loop(Math.max(140, delay * 0.85)), delay);
   };
   return (
     <PressScale
@@ -55,6 +55,8 @@ export function Stepper({
   step,
   min = 0,
   decimals = true,
+  stepFn,
+  snap,
   onChange,
 }: {
   label: string;
@@ -64,6 +66,10 @@ export function Stepper({
   step: number;
   min?: number;
   decimals?: boolean;
+  /** Custom − / + (e.g. next load you can build with the plates); overrides `step`. */
+  stepFn?: (v: number, dir: 1 | -1) => number;
+  /** Adjusts a typed value (e.g. to the closest buildable load). */
+  snap?: (v: number) => number;
   onChange: (v: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -73,10 +79,17 @@ export function Stepper({
   const clamp = (v: number) => Math.max(min, Math.round(v * 100) / 100);
   const commit = () => {
     const n = parseNum(text);
-    if (n != null) onChange(clamp(decimals ? n : Math.round(n)));
+    if (n != null) {
+      const v = clamp(decimals ? n : Math.round(n));
+      onChange(snap ? snap(v) : v);
+    }
     setEditing(false);
   };
-  const stepTxt = step !== 1 ? fmtNum(step) : undefined;
+  const next = (v: number, dir: 1 | -1) => (stepFn ? clamp(stepFn(v, dir)) : clamp(v + dir * step));
+  // with a custom step show how much the next tap changes (e.g. −1,1 / +2,3)
+  const delta = (dir: 1 | -1) => Math.abs(next(value, dir) - value);
+  const minusTxt = stepFn ? (delta(-1) ? fmtNum(delta(-1)) : undefined) : step !== 1 ? fmtNum(step) : undefined;
+  const plusTxt = stepFn ? (delta(1) ? fmtNum(delta(1)) : undefined) : step !== 1 ? fmtNum(step) : undefined;
   return (
     <Glass style={styles.box}>
       <Text style={styles.label}>{label}</Text>
@@ -116,8 +129,8 @@ export function Stepper({
         </Text>
       ) : null}
       <View style={styles.btns}>
-        <RepeatButton icon="minus" label={`Diminuisci ${label}`} text={stepTxt} onStep={() => onChange(clamp(latest.current - step))} />
-        <RepeatButton icon="plus" label={`Aumenta ${label}`} text={stepTxt} onStep={() => onChange(clamp(latest.current + step))} />
+        <RepeatButton icon="minus" label={`Diminuisci ${label}`} text={minusTxt} onStep={() => onChange(next(latest.current, -1))} />
+        <RepeatButton icon="plus" label={`Aumenta ${label}`} text={plusTxt} onStep={() => onChange(next(latest.current, 1))} />
       </View>
     </Glass>
   );

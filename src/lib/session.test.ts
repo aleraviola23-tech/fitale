@@ -27,7 +27,7 @@ const T0 = 1_000_000;
 
 test('starts from the seed suggestion when there is no history', () => {
   const s = startSession(legs, [], T0);
-  assert.equal(s.kg, 100);
+  assert.equal(s.kg, 100.8); // squat on the Powertec: closest load to 100 you can build
   assert.equal(s.reps, 8);
   assert.equal(s.exIndex, 0);
 });
@@ -70,7 +70,7 @@ test('history drives next suggestion and progress points', () => {
   assert.equal(done.durationSec, 600);
   assert.deepEqual(previousFor([done], legs.exercises[0]), [{ kg: 105, reps: 7 }]);
   const next = startSession(legs, [done], T0 + 1e9);
-  assert.equal(next.kg, 105);
+  assert.equal(next.kg, 104.9); // snapped to the Powertec plates
   const pts = exerciseHistory([done], 'squat');
   assert.equal(pts.length, 1);
   assert.equal(pts[0].kg, 105);
@@ -95,13 +95,15 @@ test('double progression: top of the range on every set adds one increment', () 
   const h: CompletedSession = { id: '1', workoutId: 'legs', workoutName: 'Gambe', date: T0, durationSec: 60, logs: { [ex.id]: sets } };
   const p = planFor([h], ex);
   assert.equal(p.reason, 'up');
-  assert.equal(p.kg, 102.5);
+  // squat is on the Powertec: next load you can build with its plates
+  assert.equal(p.kg, 101.3); // 100 counts as 100,8, then the next load
   assert.equal(p.sets[0].reps, r.min);
   // a set at the limit blocks the increase
   const hard = { ...h, logs: { [ex.id]: sets.map((x, i) => (i === 3 ? { ...x, feel: 'hard' as const } : x)) } };
   assert.equal(planFor([hard], ex).reason, 'same');
-  // custom increment
-  assert.equal(planFor([h], { ...ex, kgStep: 5 }).kg, 105);
+  // custom increment (machine without plates)
+  assert.equal(planFor([h], { ...ex, plates: 'none', kgStep: 5 }).kg, 105);
+  assert.equal(planFor([h], { ...ex, plates: 'none' }).kg, 102.5);
 });
 
 test('two sessions under the range suggest a ~10% back-off', () => {
@@ -118,7 +120,8 @@ test('two sessions under the range suggest a ~10% back-off', () => {
   });
   const p = planFor([mk('1', T0), mk('2', T0 + 1)], ex);
   assert.equal(p.reason, 'down');
-  assert.equal(p.kg, 90);
+  assert.equal(p.kg, 90.3);
+  assert.equal(planFor([mk('1', T0), mk('2', T0 + 1)], { ...ex, plates: 'none' }).kg, 90);
 });
 
 test('records: heavier weight or better estimated max', () => {

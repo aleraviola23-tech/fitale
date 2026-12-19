@@ -1,3 +1,4 @@
+import { rigOf, snapKg, stepKg } from './plates.ts';
 import type { ActiveSession, AppData, CompletedSession, Exercise, PR, SetLog, Workout } from './types';
 
 /** Last logged sets for an exercise, newest session first. */
@@ -49,11 +50,13 @@ export function planFor(history: CompletedSession[], ex: Exercise): Plan {
   const work = last.slice(0, ex.sets);
   const topKg = Math.max(...work.map((x) => x.kg));
   const step = stepOf(ex);
+  const rig = rigOf(ex);
   if (range && work.length >= ex.sets) {
     const hitTop = work.every((x) => x.reps >= range.max && x.kg >= topKg);
     const noHard = work.every((x) => x.feel !== 'hard');
     if (hitTop && noHard) {
-      const kg = round1(topKg + step);
+      // next load you can actually build with the plates of this machine
+      const kg = stepKg(rig, topKg, 1, step);
       return { sets: Array.from({ length: ex.sets }, () => ({ kg, reps: range.min })), reason: 'up', kg };
     }
   }
@@ -61,7 +64,7 @@ export function planFor(history: CompletedSession[], ex: Exercise): Plan {
     const under = (sets: SetLog[]) => sets.slice(0, ex.sets).every((x) => x.reps < range.min);
     const prevTop = Math.max(...all[all.length - 2].map((x) => x.kg));
     if (under(last) && under(all[all.length - 2]) && prevTop >= topKg && topKg > 0) {
-      const kg = Math.max(0, round1(Math.round((topKg * 0.9) / step) * step));
+      const kg = rig === 'none' ? Math.max(0, round1(Math.round((topKg * 0.9) / step) * step)) : snapKg(rig, topKg * 0.9);
       return { sets: Array.from({ length: ex.sets }, () => ({ kg, reps: range.max })), reason: 'down', kg };
     }
   }
@@ -70,7 +73,9 @@ export function planFor(history: CompletedSession[], ex: Exercise): Plan {
 
 function suggestion(history: CompletedSession[], ex: Exercise, setIndex: number): SetLog {
   const prev = planFor(history, ex).sets;
-  return prev[Math.min(setIndex, prev.length - 1)] ?? { kg: ex.startKg, reps: 8 };
+  const s = prev[Math.min(setIndex, prev.length - 1)] ?? { kg: ex.startKg, reps: 8 };
+  // start from a weight you can actually build with the plates of this machine
+  return { ...s, kg: snapKg(rigOf(ex), s.kg) };
 }
 
 /** Estimated one-rep max (Epley). */

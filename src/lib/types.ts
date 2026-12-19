@@ -19,7 +19,12 @@ export type Exercise = {
   kgStep?: number;
   /** Personal note shown during the workout (seat position, grip…). */
   note?: string;
+  /** Which plates the machine takes; when missing it is guessed from name/equipment. */
+  plates?: PlateRig;
 };
+
+/** powertec: big plates · rack: cable rack with small plates · none: plain increment. */
+export type PlateRig = 'powertec' | 'rack' | 'none';
 
 export type Workout = {
   id: string;
@@ -89,4 +94,6 @@ export type AppData = {
   weeklyGoal?: number;
   keepAwake?: boolean;
   bodyweight?: BodyWeight[];
+  /** 1 once rest times were set to the 3:00 / 2:30 rule (done once, at startup). */
+  restRule?: 1;
 };
