@@ -13,7 +13,7 @@ const tags = `
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="apple-mobile-web-app-title" content="FITALE" />
+    <meta name="apple-mobile-web-app-title" content="ALEFIT" />
     <style>
       /* Solid black status bar on purpose: with "black-translucent" iOS 26 lays the
          home-screen app out one status bar short and leaves an unpaintable band at the

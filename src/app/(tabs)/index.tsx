@@ -168,10 +168,10 @@ export default function Home() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.startTitle}>{w.name} · una volta a settimana</Text>
                   <Text style={styles.startSub}>
-                    {left ? 'Ancora da fare questa settimana · tocca per iniziare' : 'Fatto questa settimana ✓'}
+                    {left ? 'Ancora da fare questa settimana' : 'Fatto questa settimana ✓'}
                   </Text>
                 </View>
-                {left && <Icon name="play" size={22} color={white(0.7)} />}
+                {left && <Icon name="chevron" color={white(0.4)} />}
               </Glass>
             </PressScale>
           </Rise>
@@ -387,8 +387,8 @@ function WorkoutCard({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ marginTop: 16, marginHorizontal: -4 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
+          style={{ marginTop: 16, marginHorizontal: -16 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
           {w.exercises.map((e) => (
             <PressScale key={e.id} onPress={() => onOpenExercise(e.id)}>
               <View style={styles.exChip}>

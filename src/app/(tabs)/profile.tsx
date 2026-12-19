@@ -49,7 +49,7 @@ export default function Profile() {
     if (text == null) return;
     const parsed = parseBackup(text);
     if (!parsed) {
-      setMsg('Questo file non è un backup di FITALE.');
+      setMsg('Questo file non è un backup di ALEFIT.');
       return;
     }
     setPending(parsed);

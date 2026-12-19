@@ -1,8 +1,8 @@
 import type { AppData } from './types';
 
-export const backupName = () => `fitale-backup-${new Date().toISOString().slice(0, 10)}.json`;
+export const backupName = () => `alefit-backup-${new Date().toISOString().slice(0, 10)}.json`;
 
-/** Checks that a parsed file looks like FITALE data. */
+/** Checks that a parsed file looks like ALEFIT data. */
 export function parseBackup(text: string): AppData | null {
   try {
     const d = JSON.parse(text) as AppData;

@@ -1,6 +1,6 @@
 {
-  "name": "FITALE",
-  "short_name": "FITALE",
+  "name": "ALEFIT",
+  "short_name": "ALEFIT",
   "description": "Tracking di carichi, ripetizioni e tempo in palestra.",
   "start_url": "./",
   "scope": "./",

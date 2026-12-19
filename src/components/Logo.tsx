@@ -5,12 +5,12 @@ import Animated from 'react-native-reanimated';
 
 import { EASE_CSS, F } from './theme';
 
-/** Approximates the lime → mint text gradient on "ALE", one stop per letter. */
-export const ALE_COLORS = ['#C8FF3D', '#92FF76', '#5CFFB0'];
-const LETTERS = 'FITALE'.split('');
-const colorAt = (i: number) => (i >= 3 ? ALE_COLORS[i - 3] : '#F4F6F8');
+/** Approximates the lime → mint text gradient on "FIT", one stop per letter. */
+export const FIT_COLORS = ['#C8FF3D', '#92FF76', '#5CFFB0'];
+const LETTERS = 'ALEFIT'.split('');
+const colorAt = (i: number) => (i >= 3 ? FIT_COLORS[i - 3] : '#F4F6F8');
 
-/** The FITALE wordmark: Russo One, skewed and stretched, with ALE coloured. */
+/** The ALEFIT wordmark: Russo One, skewed and stretched, with FIT coloured. */
 export function Wordmark({ size = 30, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ transform: [{ skewX: '-12deg' }, { scaleY: 1.22 }], transformOrigin: 'left center' }, style]}>
