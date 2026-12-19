@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Background } from '@/components/Background';
 import { RestWatcher } from '@/components/RestWatcher';
+import { SafeAreaFix } from '@/components/SafeAreaFix';
 import { Splash } from '@/components/Splash';
 import { SummarySheet } from '@/components/SummarySheet';
 import { BG, LIME } from '@/components/theme';
@@ -77,12 +78,14 @@ function Shell() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={theme}>
-        <DataProvider>
-          <StatusBar style="light" />
-          <Shell />
-        </DataProvider>
-      </ThemeProvider>
+      <SafeAreaFix>
+        <ThemeProvider value={theme}>
+          <DataProvider>
+            <StatusBar style="light" />
+            <Shell />
+          </DataProvider>
+        </ThemeProvider>
+      </SafeAreaFix>
     </SafeAreaProvider>
   );
 }

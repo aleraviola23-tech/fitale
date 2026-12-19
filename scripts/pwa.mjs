@@ -12,18 +12,17 @@ const tags = `
     <meta name="theme-color" content="#060709" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FITALE" />
     <style>
-      /* Solid black status bar on purpose: with "black-translucent" iOS 26 lays the
-         home-screen app out one status bar short and leaves an unpaintable band at the
-         bottom (WebKit 301108 / 313800). iOS reads this style only when the icon is
-         added, so an existing install must be removed and added again once. */
+      /* Transparent status bar: the app draws under the clock and battery.
+         iOS 26 then stops the home-screen app one status bar short of the bottom
+         (WebKit 301108) and fills that strip with the html background, which no CSS can
+         reach. So html stays exactly the app colour and the page is NOT made taller than
+         the viewport (that pushed the tab bar into the strip): the app fades into this
+         colour at the bottom instead (src/components/SafeAreaFix.tsx).
+         iOS reads the status bar style only when the icon is added. */
       html, body { background: #060709; }
-      @media (display-mode: standalone) {
-        /* inert with the solid bar (top inset 0); helps installs that still have the old style */
-        html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
-      }
     </style>`;
 
 if (!html.includes('rel="manifest"')) html = html.replace('</head>', `${tags}\n  </head>`);
