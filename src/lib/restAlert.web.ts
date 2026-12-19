@@ -1,7 +1,7 @@
 /**
  * Web / PWA alert at the end of the rest:
  * - while the app is open: three beeps + vibration (where supported);
- * - in background / other apps: a Web Push sent by the FITALE push server
+ * - in background / other apps: a Web Push sent by the ALEFIT push server
  *   (Cloudflare Worker, see /worker). On iPhone this needs the app added to the
  *   Home screen (iOS 16.4+) and notifications allowed.
  */
@@ -121,9 +121,9 @@ export function alertStatus(): string {
     const standalone = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches;
     return standalone || !PUSH_URL
       ? 'Non disponibile su questo dispositivo: suona e vibra solo ad app aperta.'
-      : "Per le notifiche apri FITALE dall'icona sulla schermata Home.";
+      : "Per le notifiche apri ALEFIT dall'icona sulla schermata Home.";
   }
-  if (Notification.permission === 'denied') return 'Bloccate: attivale in Impostazioni → Notifiche → FITALE.';
+  if (Notification.permission === 'denied') return 'Bloccate: attivale in Impostazioni → Notifiche → ALEFIT.';
   if (Notification.permission === 'granted') return 'Attive: ti avviso anche con il telefono bloccato.';
   return 'Non ancora attive: tocca Prova e scegli Consenti.';
 }

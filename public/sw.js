@@ -1,4 +1,4 @@
-// FITALE service worker: shows the "rest is over" push sent by the push server.
+// ALEFIT service worker: shows the "rest is over" push sent by the push server.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 

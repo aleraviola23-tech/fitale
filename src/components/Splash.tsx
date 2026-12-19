@@ -7,7 +7,7 @@ import { AnimatedWordmark } from './Logo';
 import { FadeInUp } from './Motion';
 import { BG, F, LIME, white } from './theme';
 
-/** Opening screen: just FITALE and "by aleraviola". Tap to skip. */
+/** Opening screen: just ALEFIT and "by aleraviola". Tap to skip. */
 export function Splash({ onDone }: { onDone: () => void }) {
   const [phase, setPhase] = useState<'show' | 'out'>('show');
   const { width } = useWindowDimensions();
@@ -29,7 +29,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
         styles.root,
         { opacity: phase === 'out' ? 0 : 1, transitionProperty: 'opacity', transitionDuration: 500 },
       ]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Entra in FITALE" onPress={() => setPhase('out')} style={styles.center}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Entra in ALEFIT" onPress={() => setPhase('out')} style={styles.center}>
         <Glow size={520} color={LIME} opacity={0.32} />
         <AnimatedWordmark size={size} />
         <FadeInUp delay={650}>

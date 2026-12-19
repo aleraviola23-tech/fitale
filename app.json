@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "FITALE",
+    "name": "ALEFIT",
     "slug": "fitale",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,8 +23,8 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "FITALE",
-      "shortName": "FITALE",
+      "name": "ALEFIT",
+      "shortName": "ALEFIT",
       "backgroundColor": "#060709",
       "themeColor": "#060709"
     },

@@ -8,6 +8,7 @@ import type { CompletedSession } from '@/lib/types';
 
 import { Glass } from './Glass';
 import { Icon } from './Icon';
+import { Wordmark } from './Logo';
 import { FadeInUp, ViewIn } from './Motion';
 import { setNavDir } from './nav';
 import { F, LIME, white } from './theme';
@@ -40,7 +41,7 @@ export function SummarySheet({ session, onClose }: { session: CompletedSession; 
             style={[styles.sheet, { paddingBottom: insets.bottom + 40 }]}>
             <View style={styles.grabber} />
             <View style={{ alignItems: 'center' }}>
-              <Text style={styles.brand}>FITALE</Text>
+              <Wordmark size={15} style={{ marginBottom: 6 }} />
               <Text style={styles.title}>{session.workoutName} completato</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -119,7 +120,6 @@ const styles = StyleSheet.create({
   bottom: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { padding: 24, gap: 16, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: white(0.2) },
-  brand: { fontFamily: F.bold, fontSize: 11, letterSpacing: 3.3, color: LIME },
   title: { fontFamily: F.display, fontSize: 26, color: '#fff', marginTop: 4, textAlign: 'center' },
   stat: { flex: 1, padding: 12, alignItems: 'center' },
   statLabel: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: white(0.55) },

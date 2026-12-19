@@ -1,11 +1,11 @@
-# FITALE
+# ALEFIT
 
 App per tracciare l'allenamento in palestra: carichi, ripetizioni e tempo, con le schede **Petto + Schiena**, **Gambe** e **Braccia**.
-Funziona su iOS, Android e web (Expo + Expo Router + Reanimated). Il design segue il canvas MagicPath approvato: tema scuro, vetro senza bordi, accento lime, scritta FITALE in Russo One.
+Funziona su iOS, Android e web (Expo + Expo Router + Reanimated). Il design segue il canvas MagicPath approvato: tema scuro, vetro senza bordi, accento lime, scritta ALEFIT in Russo One (FIT colorato).
 
 ## Cosa fa
 
-- **Splash** con FITALE (lettere che entrano una alla volta) e "by aleraviola". Tocca la scritta in alto in Home per rivederla.
+- **Splash** con ALEFIT (lettere che entrano una alla volta) e "by aleraviola". Tocca la scritta in alto in Home per rivederla.
 - **Home**: settimana con indicatore che scivola sul giorno, allenamenti fatti e in programma, schede con gli esercizi.
 - **Allenamento**: cronometro (con pausa), carico e ripetizioni con − / +, "Completa serie", recupero con anello e ±15 s, tabella serie con il confronto con l'ultima volta, riepilogo finale.
 - **Progressi**: grafico che si disegna da solo per carico, ripetizioni, volume e tempo; record, medie e storico.
