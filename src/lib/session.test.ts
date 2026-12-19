@@ -19,6 +19,7 @@ import {
   planFor,
   detectPR,
   sessionPRs,
+  nextTimeFor,
 } from './session.ts';
 import type { CompletedSession } from './types.ts';
 
@@ -152,4 +153,34 @@ test('extra sets stay on the same exercise', () => {
   s = completeSet(s, legs, [], T0 + 10);
   assert.equal(s.exIndex, 0);
   assert.equal(s.logs.squat.length, 4);
+});
+
+test('how the sets felt drives the next suggestion', () => {
+  const ex = { ...legs.exercises[0], sets: 3, reps: '6-8' };
+  const mk = (feel: 'easy' | 'ok' | 'hard', reps = 7): CompletedSession => ({
+    id: '1',
+    workoutId: 'legs',
+    workoutName: 'Gambe',
+    date: T0,
+    durationSec: 60,
+    logs: {
+      [ex.id]: [
+        { kg: 99, reps, feel },
+        { kg: 99, reps, feel },
+        { kg: 99, reps, feel: 'ok' },
+      ],
+    },
+  });
+  const easy = planFor([mk('easy')], ex);
+  assert.equal(easy.reason, 'up');
+  assert.equal(easy.why, 'easy');
+  assert.equal(easy.kg, 100.8); // next Powertec load
+  assert.equal(planFor([mk('ok')], ex).reason, 'same');
+  const hard = planFor([mk('hard')], ex);
+  assert.equal(hard.reason, 'same');
+  assert.equal(hard.why, 'hard');
+  // easy but under the rep range: stay
+  assert.equal(planFor([mk('easy', 5)], ex).reason, 'same');
+  // nextTimeFor uses today's sets
+  assert.equal(nextTimeFor([], ex, mk('easy').logs[ex.id])!.reason, 'up');
 });
