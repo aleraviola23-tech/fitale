@@ -32,7 +32,7 @@ export function RestWatcher() {
   const nextText = ex
     ? nextSet > ex.sets
       ? `${ex.name}: esercizio completato`
-      : `Tocca alla serie ${nextSet} di ${ex.name}`
+      : `Inizia la serie ${nextSet} di ${ex.name}!`
     : 'Torna ad allenarti';
 
   // keep the scheduled notification in sync with the rest timer

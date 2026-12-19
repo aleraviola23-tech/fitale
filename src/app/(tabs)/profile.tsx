@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { alpha, F, INK, LIME, white } from '@/components/theme';
 import { Chip, DangerButton, Grad } from '@/components/ui';
+import { alertStatus, testRestAlert } from '@/lib/restAlert';
 import { canPickFile, exportBackup, parseBackup, pickBackupFile } from '@/lib/backup';
 import { fmtNum, fmtShortDate } from '@/lib/format';
 import { projectCycle, scheduleOf } from '@/lib/schedule';
@@ -24,6 +25,7 @@ export default function Profile() {
   const schedule = scheduleOf(data);
   const [bw, setBw] = useState(() => data.bodyweight?.[data.bodyweight.length - 1]?.kg ?? 75);
   const [msg, setMsg] = useState<string | null>(null);
+  const [alertMsg, setAlertMsg] = useState<string | null>(null);
   const [paste, setPaste] = useState<string | null>(null);
   const [pending, setPending] = useState<AppData | null>(null);
 
@@ -196,6 +198,22 @@ export default function Profile() {
             </View>
           </Glass>
         </Pressable>
+        <Glass radius={18} style={styles.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.toggleTitle}>Notifica fine recupero</Text>
+            <Text style={styles.hint}>{alertMsg ?? alertStatus()}</Text>
+          </View>
+          <PressScale
+            onPress={() => {
+              setAlertMsg('Invio la prova…');
+              testRestAlert().then((ok) => setAlertMsg(ok ? 'Prova inviata: blocca il telefono, arriva tra 5 secondi.' : alertStatus()));
+            }}
+            accessibilityLabel="Prova la notifica di fine recupero">
+            <View style={styles.testBtn}>
+              <Text style={styles.testText}>Prova</Text>
+            </View>
+          </PressScale>
+        </Glass>
       </Section>
 
       <Section title="Peso corporeo">
@@ -319,6 +337,8 @@ const styles = StyleSheet.create({
   prevCell: { width: '100%', height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: white(0.04) },
   prevText: { fontFamily: F.bold, fontSize: 11, color: white(0.4) },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  testBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: alpha(LIME, 0.18) },
+  testText: { fontFamily: F.bold, fontSize: 13, color: LIME },
   toggleTitle: { fontFamily: F.semibold, fontSize: 14, color: '#fff' },
   switch: { width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: white(0.15) },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' },

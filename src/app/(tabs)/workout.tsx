@@ -5,6 +5,7 @@ import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 
+import { Celebration } from '@/components/Celebration';
 import { ExerciseVisual } from '@/components/ExerciseVisual';
 import { Glass } from '@/components/Glass';
 import { Icon } from '@/components/Icon';
@@ -136,6 +137,18 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   useEffect(() => {
     if (prAt && Date.now() - prAt < 3000) notify();
   }, [prAt]);
+  // load went up vs last time: big celebration
+  const bumpAt = s.bump?.at;
+  const [party, setParty] = useState<number | null>(null);
+  useEffect(() => {
+    if (bumpAt && Date.now() - bumpAt < 3000) {
+      setParty(bumpAt);
+      notify();
+    }
+  }, [bumpAt]);
+  const endParty = useCallback(() => setParty(null), []);
+  const partyEx = party && s.bump ? w.exercises.find((e) => e.id === s.bump!.exerciseId) : undefined;
+
   const prShown = s.pr && now - s.pr.at < 7000 ? s.pr : null;
   const prEx = prShown ? w.exercises.find((e) => e.id === prShown.exerciseId) : undefined;
 
@@ -705,6 +718,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
           <Toast toast={toast} onDone={hideToast} />
         </View>
       </View>
+      {party && s.bump && <Celebration key={party} name={partyEx?.name ?? ''} from={s.bump.from} to={s.bump.to} onDone={endParty} />}
     </View>
   );
 }

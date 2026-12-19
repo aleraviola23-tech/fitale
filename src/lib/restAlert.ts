@@ -49,7 +49,7 @@ export async function scheduleRestAlert(endsAt: number, body: string) {
   if (seconds < 2) return;
   try {
     scheduledId = await Notifications.scheduleNotificationAsync({
-      content: { title: 'Recupero finito 💪', body, sound: 'default' },
+      content: { title: 'Recupero finito ⏱', body, sound: 'default' },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: endsAt, channelId: 'rest' },
     });
   } catch {
@@ -66,4 +66,16 @@ export async function cancelRestAlert() {
 /** Feedback when the rest ends while the app is open. */
 export function playRestDone() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+}
+
+/** Short state of the rest notification, for the Profile screen. */
+export function alertStatus(): string {
+  return 'Ti avviso con una notifica quando finisce il recupero.';
+}
+
+/** Asks for permission if needed and sends a test in a few seconds. */
+export async function testRestAlert(): Promise<boolean> {
+  await askPermission();
+  await scheduleRestAlert(Date.now() + 5000, 'Prova: inizia la serie 1!');
+  return true;
 }

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { DragList } from '@/components/DragList';
 import { Field, Section } from '@/components/Form';
 import { Glass } from '@/components/Glass';
 import { Icon } from '@/components/Icon';
@@ -71,18 +72,20 @@ export default function EditWorkout() {
     router.back();
   };
 
-  const move = (i: number, dir: -1 | 1) =>
-    update((d) => ({
-      ...d,
-      workouts: d.workouts.map((w) => {
-        if (w.id !== id) return w;
-        const ex = [...w.exercises];
-        const j = i + dir;
-        if (j < 0 || j >= ex.length) return w;
-        [ex[i], ex[j]] = [ex[j], ex[i]];
-        return { ...w, exercises: ex };
-      }),
-    }));
+  // order of the exercises in the workout (only the order changes, nothing else)
+  const moveTo = (from: number, to: number) =>
+    update((d) => {
+      const w = d.workouts.find((x) => x.id === id);
+      if (!w) return d;
+      const ex = [...w.exercises];
+      const [item] = ex.splice(from, 1);
+      ex.splice(to, 0, item);
+      // a workout in progress keeps pointing at the same exercise
+      const a = d.active;
+      const currentId = a?.workoutId === id ? w.exercises[a.exIndex]?.id : undefined;
+      const active = a && currentId ? { ...a, exIndex: Math.max(0, ex.findIndex((e) => e.id === currentId)) } : a;
+      return { ...d, active, workouts: d.workouts.map((x) => (x.id === id ? { ...x, exercises: ex } : x)) };
+    });
 
   const remove = () => {
     update((d) => {
@@ -177,28 +180,31 @@ export default function EditWorkout() {
           </PressScale>
         }>
         {exercises.length === 0 && <Text style={styles.hint}>Nessun esercizio: aggiungine uno.</Text>}
-        {exercises.map((e, i) => (
-          <Glass key={e.id} radius={18} style={styles.exRow}>
-            <PressScale
-              outerStyle={{ flex: 1 }}
-              scaleTo={0.98}
-              onPress={() => {
-                update((d) => commit(d, draft));
-                router.push({ pathname: '/edit/exercise/[id]', params: { id: e.id, workoutId: id } });
-              }}>
-              <Text style={styles.exName}>{e.name}</Text>
-              <Text style={styles.exSub}>
-                {e.sets}×{e.reps} · {fmtRest(e.restSec)} · {e.equipment}
-              </Text>
-            </PressScale>
-            <PressScale accessibilityLabel="Sposta su" onPress={() => move(i, -1)} style={styles.moveBtn}>
-              <Icon name="up" size={16} color={i === 0 ? white(0.2) : white(0.7)} />
-            </PressScale>
-            <PressScale accessibilityLabel="Sposta giù" onPress={() => move(i, 1)} style={styles.moveBtn}>
-              <Icon name="down" size={16} color={i === exercises.length - 1 ? white(0.2) : white(0.7)} />
-            </PressScale>
-          </Glass>
-        ))}
+        {exercises.length > 1 && <Text style={styles.hint}>Trascina ⋮⋮ su o giù per cambiare l&apos;ordine.</Text>}
+        <DragList
+          items={exercises}
+          keyOf={(e) => e.id}
+          onMove={moveTo}
+          renderItem={(e, i, grip) => (
+            <Glass radius={18} style={styles.exRow}>
+              <PressScale
+                outerStyle={{ flex: 1 }}
+                scaleTo={0.98}
+                onPress={() => {
+                  update((d) => commit(d, draft));
+                  router.push({ pathname: '/edit/exercise/[id]', params: { id: e.id, workoutId: id } });
+                }}>
+                <Text style={styles.exName}>
+                  {i + 1}. {e.name}
+                </Text>
+                <Text style={styles.exSub}>
+                  {e.sets}×{e.reps} · {fmtRest(e.restSec)} · {e.equipment}
+                </Text>
+              </PressScale>
+              {grip}
+            </Glass>
+          )}
+        />
       </Section>
 
       <PrimaryButton icon="check" onPress={save}>
@@ -238,7 +244,6 @@ const styles = StyleSheet.create({
   exRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12 },
   exName: { fontFamily: F.semibold, fontSize: 14, color: '#fff' },
   exSub: { fontFamily: F.regular, fontSize: 11, color: white(0.45), marginTop: 2 },
-  moveBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: white(0.05) },
   delete: {
     flexDirection: 'row',
     alignItems: 'center',
