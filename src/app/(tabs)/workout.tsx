@@ -126,8 +126,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   // on plate machines you think per pin, so the difference is per pin too
   const perPin = rigOf(ex) !== 'none';
   const shown = perPin ? Math.round(diff * 5) / 10 : diff;
-  const diffText =
-    shown === 0 ? "come l'ultima volta" : `${shown > 0 ? '+' : ''}${fmtNum(shown)} kg${perPin ? ' per lato' : ''} vs ultima`;
+  const diffText = shown === 0 ? "come l'ultima volta" : `${shown > 0 ? '+' : ''}${fmtNum(shown)} kg${perPin ? ' per lato' : ''} vs ultima`;
 
   // close the set editor when the exercise changes
   useEffect(() => {
@@ -534,7 +533,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
                   </View>
                 )}
                 <Icon name="check" strokeWidth={3} color={INK} />
-                <Text style={styles.ctaText}>{editing ? `Salva serie ${editIdx! + 1}` : `Completa serie ${done.length + 1}`}</Text>
+                <Text style={styles.ctaText}>{editing ? `Salva serie ${editIdx! + 1}` : 'Aggiungi questa serie'}</Text>
               </Grad>
             </PressScale>
           )}
