@@ -127,7 +127,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const perPin = rigOf(ex) !== 'none';
   const shown = perPin ? Math.round(diff * 5) / 10 : diff;
   const diffText =
-    shown === 0 ? "come l'ultima volta" : `${shown > 0 ? '+' : ''}${fmtNum(shown)} kg${perPin ? ' per spuntone' : ''} vs ultima`;
+    shown === 0 ? "come l'ultima volta" : `${shown > 0 ? '+' : ''}${fmtNum(shown)} kg${perPin ? ' per lato' : ''} vs ultima`;
 
   // close the set editor when the exercise changes
   useEffect(() => {
