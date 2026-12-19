@@ -8,11 +8,12 @@ import { Icon } from '@/components/Icon';
 import { FadeInUp, PressScale } from '@/components/Motion';
 import { setNavDir } from '@/components/nav';
 import { Screen } from '@/components/Screen';
+import { LoadStepper } from '@/components/LoadStepper';
 import { Stepper } from '@/components/Stepper';
 import { F, INK, LIME, white } from '@/components/theme';
 import { DangerButton, Grad, IconButton } from '@/components/ui';
 import { fmtLongDate, fmtNum } from '@/lib/format';
-import { planFor, sessionTotals, stepOf } from '@/lib/session';
+import { planFor, sessionTotals } from '@/lib/session';
 import { useStore } from '@/lib/store';
 import type { CompletedSession, Exercise, SetLog } from '@/lib/types';
 
@@ -117,13 +118,7 @@ export default function SessionDetail() {
                   {open && edit && (
                     <FadeInUp style={{ gap: 10, paddingTop: 8 }}>
                       <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <Stepper
-                          label="Carico"
-                          value={edit.draft.kg}
-                          unit="kg"
-                          step={stepOf(ex)}
-                          onChange={(kg) => setEdit({ ...edit, draft: { ...edit.draft, kg } })}
-                        />
+                        <LoadStepper ex={ex} kg={edit.draft.kg} onChange={(kg) => setEdit({ ...edit, draft: { ...edit.draft, kg } })} />
                         <Stepper
                           label="Rep"
                           value={edit.draft.reps}

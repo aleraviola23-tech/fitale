@@ -10,19 +10,22 @@ import { Screen } from '@/components/Screen';
 import { F, INK, LIME, white } from '@/components/theme';
 import { IconButton, PrimaryButton } from '@/components/ui';
 import { EXERCISEDB_KEY } from '@/lib/exercisedb';
+import { fmtRest } from '@/lib/format';
+import { rigOf, RIGS } from '@/lib/plates';
+import { defaultRestSec } from '@/lib/rest';
 import { newId, useStore } from '@/lib/store';
 import type { Exercise } from '@/lib/types';
 
 const STEPS = [0.5, 1, 1.25, 2, 2.5, 5];
 
-const blank = (): Exercise => ({
+const blank = (workoutName: string): Exercise => ({
   id: newId('ex'),
   name: '',
   equipment: '',
   muscles: [],
   sets: 3,
   reps: '8-10',
-  restSec: 90,
+  restSec: defaultRestSec({ muscles: [], name: '' }, workoutName),
   startKg: 20,
   startReps: [10, 10, 10],
   tips: [],
@@ -33,10 +36,11 @@ export default function EditExercise() {
   const { data, update } = useStore();
   const workout = data.workouts.find((w) => w.id === workoutId) ?? data.workouts.find((w) => w.exercises.some((e) => e.id === id));
   const existing = workout?.exercises.find((e) => e.id === id);
-  const [ex, setEx] = useState<Exercise>(() => existing ?? blank());
+  const [ex, setEx] = useState<Exercise>(() => existing ?? blank(workout?.name ?? ''));
   const [muscles, setMuscles] = useState(ex.muscles.join(', '));
   const [tips, setTips] = useState(ex.tips.join('\n'));
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const rig = rigOf({ ...ex, muscles: muscles.split(',').map((m) => m.trim()) });
 
   if (!workout) {
     return (
@@ -50,14 +54,18 @@ export default function EditExercise() {
   const save = () => {
     const name = ex.name.trim() || 'Nuovo esercizio';
     const reps = parseInt(ex.reps, 10) || 10;
+    const muscleList = muscles
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+    // new exercise with the rest left untouched: follow the rule (2:30 arms, 3:00 the rest)
+    const untouchedRest = !existing && ex.restSec === defaultRestSec({ muscles: [], name: '' }, workout.name);
     const final: Exercise = {
       ...ex,
+      restSec: untouchedRest ? defaultRestSec({ muscles: muscleList, name }, workout.name) : ex.restSec,
       name,
       equipment: ex.equipment.trim(),
-      muscles: muscles
-        .split(',')
-        .map((m) => m.trim())
-        .filter(Boolean),
+      muscles: muscleList,
       tips: tips
         .split('\n')
         .map((t) => t.trim())
@@ -128,32 +136,64 @@ export default function EditExercise() {
         Usa un intervallo (es. 6-8): quando chiudi tutte le serie al massimo, l&apos;app ti propone di aumentare il carico.
       </Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <NumberField label="Recupero" value={ex.restSec} step={15} min={15} suffix="s" onChange={(restSec) => setEx({ ...ex, restSec })} />
+        <NumberField
+          label="Recupero"
+          value={ex.restSec}
+          step={15}
+          min={15}
+          format={fmtRest}
+          onChange={(restSec) => setEx({ ...ex, restSec })}
+        />
         <NumberField label="Carico iniziale" value={ex.startKg} step={2.5} suffix="kg" onChange={(startKg) => setEx({ ...ex, startKg })} />
       </View>
 
       <View style={{ gap: 6 }}>
-        <Text style={styles.label}>Incremento del carico</Text>
+        <Text style={styles.label}>Dischi</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          {STEPS.map((v) => {
-            const on = (ex.kgStep ?? 2.5) === v;
+          {RIGS.map((r) => {
+            const on = rig === r.id;
             return (
               <PressScale
-                key={v}
+                key={r.id}
                 outerStyle={{ flex: 1 }}
-                onPress={() => setEx({ ...ex, kgStep: v })}
+                onPress={() => setEx({ ...ex, plates: r.id })}
                 accessibilityState={{ selected: on }}>
                 <View style={[styles.step, on && { backgroundColor: LIME }]}>
-                  <Text style={[styles.stepText, on && { color: INK }]}>{String(v).replace('.', ',')}</Text>
+                  <Text style={[styles.stepText, on && { color: INK }]}>{r.label}</Text>
                 </View>
               </PressScale>
             );
           })}
         </View>
         <Text style={[styles.hint, { marginTop: 0 }]}>
-          Di quanto cambia il carico con − e + (kg). Es. 2 per i manubri regolabili, 5 per il pacco pesi.
+          {RIGS.find((r) => r.id === rig)!.hint}. Il carico si divide a metà sui due spuntoni.
         </Text>
       </View>
+
+      {rig === 'none' && (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.label}>Incremento del carico</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {STEPS.map((v) => {
+              const on = (ex.kgStep ?? 2.5) === v;
+              return (
+                <PressScale
+                  key={v}
+                  outerStyle={{ flex: 1 }}
+                  onPress={() => setEx({ ...ex, kgStep: v })}
+                  accessibilityState={{ selected: on }}>
+                  <View style={[styles.step, on && { backgroundColor: LIME }]}>
+                    <Text style={[styles.stepText, on && { color: INK }]}>{String(v).replace('.', ',')}</Text>
+                  </View>
+                </PressScale>
+              );
+            })}
+          </View>
+          <Text style={[styles.hint, { marginTop: 0 }]}>
+            Di quanto cambia il carico con − e + (kg). Es. 2 per i manubri regolabili, 5 per il pacco pesi.
+          </Text>
+        </View>
+      )}
 
       <Field
         label="Nota personale"

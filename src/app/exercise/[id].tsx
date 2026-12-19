@@ -11,7 +11,7 @@ import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { EASE_CSS, F, INK, LIME, SPRING_CSS, white } from '@/components/theme';
 import { Grad, IconButton } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, fmtRest } from '@/lib/format';
 import { exerciseHistory, previousFor } from '@/lib/session';
 import { findExercise, useStore } from '@/lib/store';
 
@@ -93,7 +93,7 @@ export default function ExerciseScreen() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[
           { l: 'Schema', v: `${ex.sets}×${ex.reps}` },
-          { l: 'Recupero', v: `${ex.restSec}s` },
+          { l: 'Recupero', v: fmtRest(ex.restSec) },
           { l: 'Record', v: `${fmtNum(record)}kg` },
         ].map((x) => (
           <Glass key={x.l} style={{ flex: 1, padding: 12, gap: 4 }}>

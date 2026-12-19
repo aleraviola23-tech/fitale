@@ -31,6 +31,7 @@ export function NumberField({
   min = 0,
   suffix,
   onChange,
+  format,
 }: {
   label: string;
   value: number;
@@ -38,6 +39,8 @@ export function NumberField({
   min?: number;
   suffix?: string;
   onChange: (v: number) => void;
+  /** Custom text for the value (e.g. 150 → "2:30"). */
+  format?: (v: number) => string;
 }) {
   return (
     <View style={{ gap: 6, flex: 1 }}>
@@ -50,7 +53,7 @@ export function NumberField({
           <Icon name="minus" size={16} color={white(0.8)} />
         </PressScale>
         <Text style={styles.numValue}>
-          {String(value).replace('.', ',')}
+          {format ? format(value) : String(value).replace('.', ',')}
           {suffix ? <Text style={styles.suffix}> {suffix}</Text> : null}
         </Text>
         <PressScale

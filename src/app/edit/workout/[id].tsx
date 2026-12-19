@@ -12,6 +12,7 @@ import { IconButton, PrimaryButton } from '@/components/ui';
 import { HUES } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { AppData, Workout } from '@/lib/types';
+import { fmtRest } from '@/lib/format';
 
 // Monday-first labels; values are JS weekdays (0 = Sunday)
 const DAYS = [
@@ -187,7 +188,7 @@ export default function EditWorkout() {
               }}>
               <Text style={styles.exName}>{e.name}</Text>
               <Text style={styles.exSub}>
-                {e.sets}×{e.reps} · {e.restSec}s · {e.equipment}
+                {e.sets}×{e.reps} · {fmtRest(e.restSec)} · {e.equipment}
               </Text>
             </PressScale>
             <PressScale accessibilityLabel="Sposta su" onPress={() => move(i, -1)} style={styles.moveBtn}>

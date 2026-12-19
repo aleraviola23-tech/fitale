@@ -42,3 +42,6 @@ export const fmtShortDate = (t: number) => {
   const d = new Date(t);
   return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
 };
+
+/** Rest time as minutes:seconds, e.g. 150 → "2:30", 45 → "0:45". */
+export const fmtRest = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;

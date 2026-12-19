@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { applyRestDefaults } from './rest';
 import { seedData } from './seed';
 import type { AppData, Exercise, Workout } from './types';
 
@@ -25,7 +26,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (raw) {
           const parsed = JSON.parse(raw) as AppData;
-          if (parsed?.version === 1) setData({ ...seedData(), ...parsed });
+          if (parsed?.version === 1) {
+            const merged = { ...seedData(), ...parsed };
+            // one-time: rest 3:00 chest/back/legs, 2:30 arms (only restSec changes)
+            if (parsed.restRule === 1) setData(merged);
+            else {
+              const next: AppData = { ...applyRestDefaults(merged), restRule: 1 };
+              setData(next);
+              AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+            }
+          }
         }
       })
       .catch(() => {})
