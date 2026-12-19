@@ -18,9 +18,14 @@ const tags = `
       /* Solid black status bar on purpose: with "black-translucent" iOS 26 lays the
          home-screen app out one status bar short and leaves an unpaintable band at the
          bottom (WebKit 301108 / 313800). iOS reads this style only when the icon is
-         added, so an existing install must be removed and added again once. */
+         added, so an existing install must be removed and added again once.
+         iOS paints that bar with the body background (measured on the device), so in the
+         installed app body gets the olive of the top glow and the app fades out of the
+         same colour (STATUS_TINT in src/components/theme.ts): no visible band. The app's
+         root view covers the page everywhere else. */
       html, body { background: #060709; }
       @media (display-mode: standalone) {
+        html, body { background: #242b14; }
         /* inert with the solid bar (top inset 0); helps installs that still have the old style */
         html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
       }

@@ -4,6 +4,12 @@ import { cubicBezier } from 'react-native-reanimated';
 export { CYAN, LIME, MINT } from '@/lib/seed';
 
 export const BG = '#060709';
+/**
+ * iPhone home-screen app: iOS paints the solid status bar with the body background
+ * (set to this colour in scripts/pwa.mjs). The glows fade out of it at the top, so the
+ * bar reads as part of the app. Keep the two values equal.
+ */
+export const STATUS_TINT = '#242B14';
 export const INK = '#0A0B0D';
 
 export const white = (a: number) => `rgba(255,255,255,${a})`;
