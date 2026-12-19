@@ -11,7 +11,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Background } from '@/components/Background';
@@ -74,6 +74,24 @@ function Shell() {
         {splash && <Splash onDone={hideSplash} />}
       </View>
     </UIContext.Provider>
+  );
+}
+
+/** If a screen crashes, show what happened instead of a blank app (data stays saved). */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  return (
+    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }]}>
+      <Text style={{ color: '#fff', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>Qualcosa non va</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center' }}>
+        I tuoi dati sono salvati. Manda questo messaggio a chi ti sistema l&apos;app:
+      </Text>
+      <Text selectable style={{ color: LIME, fontSize: 12, textAlign: 'center' }}>
+        {String(error?.message ?? error).slice(0, 300)}
+      </Text>
+      <Pressable onPress={() => retry()} style={{ paddingHorizontal: 20, paddingVertical: 12, borderRadius: 14, backgroundColor: LIME }}>
+        <Text style={{ color: '#0A0B0D', fontWeight: '700' }}>Riprova</Text>
+      </Pressable>
+    </View>
   );
 }
 

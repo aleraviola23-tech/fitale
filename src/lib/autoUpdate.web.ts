@@ -3,6 +3,24 @@ import { useEffect, useRef } from 'react';
 const ENTRY_RE = /_expo\/static\/js\/web\/entry-[a-f0-9]+\.js/;
 const TRIED = 'fitale:update-tried';
 
+function canTry(latest: string): boolean {
+  try {
+    const t = JSON.parse(localStorage.getItem(TRIED) ?? 'null') as { v: string; at: number } | null;
+    if (!t) return true;
+    return t.v !== latest && Date.now() - t.at > 60_000;
+  } catch {
+    return false;
+  }
+}
+
+function markTried(latest: string) {
+  try {
+    localStorage.setItem(TRIED, JSON.stringify({ v: latest, at: Date.now() }));
+  } catch {
+    // storage full / blocked: skip
+  }
+}
+
 /** Bundle the running page was loaded with, and the app's root URL (e.g. …/fitale/). */
 function currentEntry(): { entry: string; root: string } | null {
   for (const s of Array.from(document.scripts)) {
@@ -35,11 +53,13 @@ export function useAutoUpdate(ready: boolean, flush: () => Promise<void>) {
         // the root page, not the current route (deep links are served by 404.html)
         const res = await fetch(running.root, { cache: 'reload' });
         const latest = res.ok ? (await res.text()).match(ENTRY_RE)?.[0] : undefined;
-        // one try per version, so a stubborn cache can never cause a reload loop
-        if (latest && latest !== running.entry && sessionStorage.getItem(TRIED) !== latest) {
-          sessionStorage.setItem(TRIED, latest);
+        // at most one try per version, remembered across reloads (localStorage), and never
+        // more than one reload a minute: a stubborn cache can never cause a reload loop
+        if (latest && latest !== running.entry && canTry(latest)) {
+          markTried(latest);
           await flushRef.current();
-          window.location.reload();
+          // a new URL skips the cached copy of the page
+          window.location.replace(`${running.root}?v=${latest.slice(-12, -3)}`);
         }
       } catch {
         // offline: keep the version we have
