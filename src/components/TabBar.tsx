@@ -60,11 +60,11 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           {Platform.OS === 'web' ? (
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.webGlass]} />
           ) : (
-            <BlurView intensity={60} tint="systemThinMaterialDark" style={[StyleSheet.absoluteFill, styles.clip]} pointerEvents="none" />
+            <BlurView intensity={45} tint="systemUltraThinMaterialDark" style={[StyleSheet.absoluteFill, styles.clip]} pointerEvents="none" />
           )}
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']}
+            colors={['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.01)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}
             style={[StyleSheet.absoluteFill, styles.clip]}
@@ -79,7 +79,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               const meta = TABS[route.name] ?? { label: route.name, icon: 'home' as IconName };
               const active = state.index === i;
               const showDot = route.name === 'workout' && !!data.active && !active;
-              const color = active ? INK : white(0.72);
+              const color = active ? INK : white(0.85);
               return (
                 <Pressable
                   key={route.key}
@@ -134,9 +134,9 @@ const styles = StyleSheet.create({
   clip: { borderRadius: R, overflow: 'hidden' },
   // expo-blur on web caps the blur at 20px; a stronger frosted glass needs its own filter.
   webGlass: {
-    backgroundColor: 'rgba(54,58,64,0.5)',
-    backdropFilter: 'blur(28px) saturate(170%)',
-    WebkitBackdropFilter: 'blur(28px) saturate(170%)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    backdropFilter: 'blur(22px) saturate(190%)',
+    WebkitBackdropFilter: 'blur(22px) saturate(190%)',
   } as object,
   row: { flex: 1, flexDirection: 'row' },
   indicator: { position: 'absolute', top: 0, bottom: 0, left: 0 },
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     boxShadow: `0 8px 22px -6px ${alpha(LIME, 0.7)}`,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontSize: 10.5, letterSpacing: 0.1 },
+  label: { fontSize: 10.5, letterSpacing: 0.1, textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   dot: { position: 'absolute', top: -2, right: -4, width: 8, height: 8 },
   dotFill: { flex: 1, borderRadius: 4, backgroundColor: LIME, boxShadow: `0 0 8px ${LIME}` },
 });
