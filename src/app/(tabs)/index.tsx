@@ -128,7 +128,7 @@ export default function Home() {
           <PressScale onPress={() => start(planned)}>
             <Glass strong style={styles.startCard}>
               <Grad colors={[planned.hue, MINT]} style={styles.startIcon}>
-                <Icon name="play" size={16} color={INK} />
+                <Icon name="play" size={24} color={INK} />
               </Grad>
               <View style={{ flex: 1 }}>
                 <Text style={styles.startTitle}>
@@ -171,7 +171,7 @@ export default function Home() {
                     {left ? 'Ancora da fare questa settimana · tocca per iniziare' : 'Fatto questa settimana ✓'}
                   </Text>
                 </View>
-                {left && <Icon name="play" size={16} color={white(0.6)} />}
+                {left && <Icon name="play" size={22} color={white(0.7)} />}
               </Glass>
             </PressScale>
           </Rise>
@@ -379,7 +379,7 @@ function WorkoutCard({
             </PressScale>
             <PressScale onPress={onStart} accessibilityLabel={`Inizia ${w.name}`} disabled={!w.exercises.length}>
               <Grad colors={[w.hue, MINT]} style={[styles.playBtn, { boxShadow: `0 10px 24px -10px ${w.hue}` }]}>
-                <Icon name="play" size={18} color={INK} />
+                <Icon name="play" size={26} color={INK} />
               </Grad>
             </PressScale>
           </View>

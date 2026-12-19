@@ -81,7 +81,7 @@ function NoWorkout() {
                   <Text style={{ fontFamily: F.semibold, color: '#fff', fontSize: 15 }}>{w.name}</Text>
                   {w.id === todayId && <Text style={styles.todayTag}>OGGI</Text>}
                 </View>
-                <Icon name="play" size={16} color={white(0.6)} />
+                <Icon name="play" size={22} color={white(0.7)} />
               </Glass>
             </PressScale>
           ))}
