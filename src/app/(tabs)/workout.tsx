@@ -13,6 +13,7 @@ import { FadeInUp, Pop, PressScale, Swap, ViewIn } from '@/components/Motion';
 import { setNavDir } from '@/components/nav';
 import { Screen } from '@/components/Screen';
 import { LoadStepper, PlatesRow } from '@/components/LoadStepper';
+import { bigFirstOf, planSequence, rigOf } from '@/lib/plates';
 import { Stepper } from '@/components/Stepper';
 import { Toast } from '@/components/Toast';
 import type { ToastData } from '@/components/Toast';
@@ -126,6 +127,11 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
   const cur: SetLog = editing ? draft : { kg: s.kg, reps: s.reps };
   const ref = editing ? prev[editIdx!] : prev[Math.min(done.length, prev.length - 1)];
   const diff = Math.round((cur.kg - (ref?.kg ?? ex.startKg)) * 10) / 10;
+  // plates set by set, each one starting from what's already on the bar
+  const upto = editing ? done.slice(0, editIdx!) : done;
+  const plans = planSequence(rigOf(ex), [...upto.map((x) => x.kg), cur.kg], bigFirstOf(ex));
+  const platePlan = plans[plans.length - 1] ?? null;
+  const onBar = upto.length ? (plans[plans.length - 2]?.stack ?? null) : null;
   const diffText = diff === 0 ? "come l'ultima volta" : `${diff > 0 ? '+' : ''}${fmtNum(diff)} kg vs ultima`;
 
   // close the set editor when the exercise changes
@@ -556,6 +562,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
             <LoadStepper
               ex={ex}
               kg={cur.kg}
+              stack={onBar}
               sub={diffText}
               onChange={(kg) => (editing ? setDraft((x) => ({ ...x, kg })) : set((a) => ({ ...a, kg })))}
             />
@@ -570,7 +577,7 @@ function ActiveWorkout({ data, update, s }: { data: AppData; update: (fn: (d: Ap
               onChange={(reps) => (editing ? setDraft((x) => ({ ...x, reps })) : set((a) => ({ ...a, reps })))}
             />
           </View>
-          <PlatesRow ex={ex} kg={cur.kg} onRigChange={(plates) => patchExercise({ plates })} />
+          <PlatesRow ex={ex} kg={cur.kg} plan={platePlan} first={!upto.length} onRigChange={(plates) => patchExercise({ plates })} />
           {exDone && !editing ? (
             <PressScale onPress={complete}>
               <Glass radius={22} style={[styles.cta, { boxShadow: 'none' }]}>

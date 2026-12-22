@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { loadsFor, nearestLoad, rigOf, snapKg, stepKg } from './plates.ts';
+import { bigFirstOf, loadsFor, movesOf, nearestLoad, planPlates, planSequence, rigOf, snapKg, stepFromStack, stepKg } from './plates.ts';
 import { SEED_WORKOUTS } from './seed.ts';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -58,4 +58,55 @@ test('guesses the machine from the exercise', () => {
   assert.equal(byId.stacco, 'rack'); // barbell takes the rack plates
   assert.equal(rigOf({ name: 'Curl', equipment: 'Manubri', muscles: ['Bicipiti'] }), 'rack');
   assert.equal(rigOf({ name: 'Dips', equipment: '', muscles: [], plates: 'rack' }), 'rack');
+});
+
+test('plate changes start from what is already loaded', () => {
+  // from an empty bar: builds 82,6 without the awkward 15,9 plates
+  const a = planPlates('powertec', 82.6, null)!;
+  assert.ok(!a.stack.includes(15.9));
+  assert.ok(Math.abs(2 * sum(a.stack) - 82.6) < 0.6);
+  // a little heavier: keeps everything and adds on the outside
+  // + from there: the next easy load (one more plate), not a full rebuild
+  const up = stepFromStack('powertec', 82.6, 1, 2.5, a.stack);
+  const b = planPlates('powertec', up, a.stack)!;
+  assert.ok(movesOf(b) <= 2, JSON.stringify({ up, b }));
+  assert.equal(b.keep, a.stack.length);
+  const down = stepFromStack('powertec', 82.6, -1, 2.5, a.stack);
+  assert.ok(down < 82.6 && movesOf(planPlates('powertec', down, a.stack)!) <= 3);
+  // lighter: only outer plates come off
+  const c = planPlates('powertec', 80, [10, 10, 10, 11.3])!;
+  assert.deepEqual(c.stack.slice(0, c.keep), [10, 10, 10, 11.3].slice(0, c.keep));
+  assert.ok(Math.abs(2 * sum(c.stack) - 80) < 0.6);
+  // heavy loads still use the 15,9 when needed
+  const d = planPlates('powertec', 150.3, null)!;
+  assert.ok(d.stack.includes(15.9));
+  // rack: 30 → 32 adds a single 1 kg per side
+  const r = planPlates('rack', 32, [10, 5])!;
+  assert.deepEqual(r.add, [1]);
+  assert.deepEqual(r.remove, []);
+  // the sequence chains set after set
+  const seq = planSequence('powertec', [82.6, 82.6, 83.4]);
+  assert.deepEqual(seq[1]!.add, []);
+  assert.deepEqual(seq[1]!.remove, []);
+});
+
+test('rack prefers plates up to 5 kg and changes only the outer ones', () => {
+  assert.deepEqual(planPlates('rack', 40, null)!.stack, [5, 5, 5, 5]);
+  assert.ok(planPlates('rack', 50, null)!.stack.includes(10)); // 10 kg only when needed
+  const a = planPlates('rack', 30, null)!;
+  const up = stepFromStack('rack', 30, 1, 2, a.stack);
+  const b = planPlates('rack', up, a.stack)!;
+  assert.equal(b.keep, a.stack.length);
+  assert.ok(movesOf(b) <= 2);
+});
+
+test('lat machine: the 15,9 kg plate goes on first', () => {
+  const heavy = loadsFor('powertec').filter((l) => l.kg >= 32);
+  const withBig = heavy.filter((l) => planPlates('powertec', l.kg, null, true)!.stack[0] === 15.9);
+  assert.ok(withBig.length > heavy.length * 0.6, `${withBig.length}/${heavy.length}`);
+  assert.ok(heavy.every((l) => planPlates('powertec', l.kg, null, true)));
+  const a = planPlates('powertec', 60, null, true)!;
+  const up = stepFromStack('powertec', 60, 1, 2.5, a.stack, true);
+  assert.equal(planPlates('powertec', up, a.stack, true)!.stack[0], 15.9);
+  assert.ok(bigFirstOf({ id: 'x', name: 'Lat machine' }) && !bigFirstOf({ id: 'p', name: 'Panca' }));
 });
